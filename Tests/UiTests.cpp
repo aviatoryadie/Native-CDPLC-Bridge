@@ -23,7 +23,10 @@ int main(){unsigned checks=0;auto check=[&](bool ok,std::source_location l=std::
  a=click(model.layout.on);check(a.apply);check(model.on);
  clipboard="VISIBLE_COPY";click(model.layout.paste);model.showCode=false;frame();clipboard.clear();click(model.layout.copy);check(clipboard=="VISIBLE_COPY");
  auto before=model.on;click(model.layout.diagnostics);check(model.on==before);check(model.layout.exportButton.max.x>model.layout.exportButton.min.x);a=click(model.layout.exportButton);check(a.exportDiagnostic);
- model.provider=Provider::SayIntentions;std::memcpy(model.sayIntentionsCode.data(),"SI_UI_SYNTHETIC",sizeof("SI_UI_SYNTHETIC"));frame();clipboard.clear();click(model.layout.copy);check(clipboard=="SI_UI_SYNTHETIC");auto hoppieBefore=std::string(model.code.data());clipboard="SI_PASTED";a=click(model.layout.paste);check(a.apply);check(std::string(model.sayIntentionsCode.data())=="SI_PASTED");check(std::string(model.code.data())==hoppieBefore);auto collected=model.collect(settings);check(collected.provider==Provider::SayIntentions);check(collected.activeCode()=="SI_PASTED");click(model.layout.clear);check(model.sayIntentionsCode[0]==0);check(std::string(model.code.data())==hoppieBefore); check(ImGui::GetDrawData()->TotalVtxCount>0);ImGui::DestroyContext(context);
+ model.provider=Provider::SayIntentions;std::memcpy(model.sayIntentionsCode.data(),"SI_UI_SYNTHETIC",sizeof("SI_UI_SYNTHETIC"));frame();clipboard.clear();click(model.layout.copy);check(clipboard=="SI_UI_SYNTHETIC");auto hoppieBefore=std::string(model.code.data());clipboard="SI_PASTED";a=click(model.layout.paste);check(a.apply);check(std::string(model.sayIntentionsCode.data())=="SI_PASTED");check(std::string(model.code.data())==hoppieBefore);auto collected=model.collect(settings);check(collected.provider==Provider::SayIntentions);check(collected.activeCode()=="SI_PASTED");click(model.layout.clear);check(model.sayIntentionsCode[0]==0);check(std::string(model.code.data())==hoppieBefore); check(ImGui::GetDrawData()->TotalVtxCount>0);
+ // Typing a key hides it once editing finishes; an empty field does not hide.
+ {Settings s;model=UiModel{};model.sync(s);model.settingsReady=true;model.showCode=true;frame();click(model.layout.code);io.AddInputCharactersUTF8("TYPED_KEY");frame();check(model.showCode);
+  auto away=model.layout.on.center();io.AddMousePosEvent(away.x+300,away.y);io.AddMouseButtonEvent(0,true);frame();io.AddMouseButtonEvent(0,false);frame();check(!model.showCode);check(std::string(model.code.data())=="TYPED_KEY");}
  // Chime volume: the plugin re-syncs the model from saved settings every frame; dragging
  // the slider must still change the value and request a save on release.
  {Settings saved;saved.code="SYNTHETIC_ABC";model=UiModel{};model.sync(saved);model.settingsReady=true;model.status="OFF";bool applied=false;
@@ -32,8 +35,6 @@ int main(){unsigned checks=0;auto check=[&](bool ok,std::source_location l=std::
   auto v=model.layout.chimeVolume;check(v.max.x>v.min.x);float y=(v.min.y+v.max.y)/2;
   io.AddMousePosEvent(v.min.x+4,y);synced();io.AddMouseButtonEvent(0,true);synced();for(int i=1;i<=8;++i){io.AddMousePosEvent(v.min.x+4+(v.max.x-v.min.x-8)*i/8.0f,y);synced();}
   check(model.chimeVolume>150);io.AddMouseButtonEvent(0,false);synced();synced();check(applied);check(saved.chimeVolume>150);check(model.chimeVolume==saved.chimeVolume);check(!model.volumeActive);}
- // Typing a key hides it once editing finishes; an empty field does not hide.
- {Settings s;model=UiModel{};model.sync(s);model.settingsReady=true;model.showCode=true;frame();click(model.layout.code);io.AddInputCharactersUTF8("TYPED_KEY");frame();check(model.showCode);
-  auto away=model.layout.on.center();io.AddMousePosEvent(away.x+300,away.y);io.AddMouseButtonEvent(0,true);frame();io.AddMouseButtonEvent(0,false);frame();check(!model.showCode);check(std::string(model.code.data())=="TYPED_KEY");}
+ ImGui::DestroyContext(context);
  std::cout<<"IMGUI_UI_CHECKS="<<checks<<" PASS; COPY_PASTE_CLEAR_CTRL_SHORTCUTS_AND_INPUT; REAL_CLIPBOARD_NOT_ACCESSED\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
