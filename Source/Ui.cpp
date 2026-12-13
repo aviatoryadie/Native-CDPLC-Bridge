@@ -21,7 +21,8 @@ UiActions drawUi(UiModel& m){UiActions a;
  if(ImGui::Button("Clear",{85,0})){activeCode.fill(0);m.codeDirty=true;a.apply=true;m.toast="Code cleared";}m.layout.clear=lastRect();ImGui::SameLine();if(ImGui::Checkbox("Show code",&m.showCode))a.apply=true;
  int service=static_cast<int>(m.provider);if(ImGui::Combo("Service",&service,"Hoppie\0SayIntentions.AI\0")){m.provider=static_cast<Provider>(service);m.codeActive=false;a.apply=true;}
  if(ImGui::Checkbox("Chime on new message",&m.chime))a.apply=true;m.layout.chime=lastRect();ImGui::SameLine();ImGui::TextDisabled("Turn off if the aircraft has its own.");
- ImGui::BeginDisabled(!m.chime);ImGui::SetNextItemWidth(200);if(ImGui::Combo("Chime output",&m.chimeOutput,"Cockpit speaker\0Headset\0Speaker and headset\0"))a.apply=true;ImGui::EndDisabled();
+ ImGui::BeginDisabled(!m.chime);ImGui::SetNextItemWidth(200);if(ImGui::Combo("Chime output",&m.chimeOutput,"Cockpit speaker\0Headset\0Speaker and headset\0"))a.apply=true;
+ ImGui::SetNextItemWidth(200);ImGui::SliderInt("Chime volume",&m.chimeVolume,10,200,"%d%%",ImGuiSliderFlags_AlwaysClamp);if(ImGui::IsItemDeactivatedAfterEdit())a.apply=true;ImGui::SameLine();if(ImGui::Button("Test chime"))a.testChime=true;ImGui::EndDisabled();
  ImGui::TextDisabled("Aircraft identity is detected automatically.");ImGui::EndDisabled();
  ImGui::PushStyleColor(ImGuiCol_Text,ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));ImGui::TextWrapped("Settings save when you finish editing. ON is restored next start.");ImGui::TextWrapped("The code is saved as plain text in the plugin folder.");ImGui::PopStyleColor();
  if(!m.error.empty())ImGui::TextWrapped("%s",m.error.c_str());if(!m.toast.empty())ImGui::TextDisabled("%s",m.toast.c_str());

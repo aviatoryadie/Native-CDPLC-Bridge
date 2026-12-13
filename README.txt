@@ -7,6 +7,7 @@ CHANGES IN 0.2.13
 "Chime output" chooses where the chime plays: Cockpit speaker (default),
 Headset, or Speaker and headset. Headset uses X-Plane's radio audio output,
 so set your headset as the radio output device in X-Plane's sound settings.
+"Chime volume" (10-200%, default 100%) with a "Test chime" button.
 Stored only when not the default, so older builds still read default settings.
 
 CHANGES IN 0.2.12
