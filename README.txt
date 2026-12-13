@@ -1,7 +1,13 @@
-NATIVE HOPPIE BRIDGE 0.2.12 RELEASE - WINDOWS x64 / X-PLANE 12
+NATIVE HOPPIE BRIDGE 0.2.13 RELEASE - WINDOWS x64 / X-PLANE 12
 
 Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 0.2.13
+"Chime output" chooses where the chime plays: Cockpit speaker (default),
+Headset, or Speaker and headset. Headset uses X-Plane's radio audio output,
+so set your headset as the radio output device in X-Plane's sound settings.
+Stored only when not the default, so older builds still read default settings.
 
 CHANGES IN 0.2.12
 Incoming-message chime: when a new ACARS/CPDLC message reaches the aircraft

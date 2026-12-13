@@ -7,11 +7,11 @@ namespace nativebridge {
 struct UiRect {ImVec2 min{},max{};ImVec2 center()const{return {(min.x+max.x)/2,(min.y+max.y)/2};}};
 struct UiLayout {UiRect on,code,copy,paste,clear,chime,diagnostics,exportButton;};
 struct UiModel {
- bool initialized=false,on=false,showCode=true,chime=true,codeDirty=false,codeActive=false,settingsReady=false;
+ int chimeOutput=0;bool initialized=false,on=false,showCode=true,chime=true,codeDirty=false,codeActive=false,settingsReady=false;
  Provider provider=Provider::Hoppie;std::array<char,257> code{},sayIntentionsCode{};std::string status,error,exportPath,toast,details;WorkerStatus worker;std::vector<HeldMessage> held;UiLayout layout;
  void sync(const Settings& s){if(!initialized){on=s.on;showCode=s.showCode;initialized=true;}
-  on=s.on;showCode=s.showCode;chime=s.chime;if(!codeDirty&&!codeActive){provider=s.provider;std::memcpy(code.data(),s.code.c_str(),s.code.size()+1);std::memcpy(sayIntentionsCode.data(),s.sayIntentionsCode.c_str(),s.sayIntentionsCode.size()+1);}}
- Settings collect(Settings base)const{base.on=on;base.showCode=showCode;base.chime=chime;base.code=code.data();base.provider=provider;base.sayIntentionsCode=sayIntentionsCode.data();return base;}
+  on=s.on;showCode=s.showCode;chime=s.chime;chimeOutput=s.chimeOutput;if(!codeDirty&&!codeActive){provider=s.provider;std::memcpy(code.data(),s.code.c_str(),s.code.size()+1);std::memcpy(sayIntentionsCode.data(),s.sayIntentionsCode.c_str(),s.sayIntentionsCode.size()+1);}}
+ Settings collect(Settings base)const{base.on=on;base.showCode=showCode;base.chime=chime;base.chimeOutput=chimeOutput;base.code=code.data();base.provider=provider;base.sayIntentionsCode=sayIntentionsCode.data();return base;}
 };
 struct UiActions {bool apply=false,exportDiagnostic=false,retry=false,clearDraft=false;std::uint64_t archiveId=0;};
 UiActions drawUi(UiModel& model);

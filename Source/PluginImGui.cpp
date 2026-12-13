@@ -25,8 +25,11 @@ const std::vector<std::int16_t>& chimeSamples(){static const std::vector<std::in
  for(auto tone:tones){const int n=int(rate*tone.seconds);for(int i=0;i<n;++i){const double t=double(i)/rate,attack=std::min(1.0,t/0.006),decay=std::exp(-t*5.5);
   out.push_back(std::int16_t(9000.0*attack*decay*(std::sin(6.283185307179586*tone.hz*t)+0.25*std::sin(6.283185307179586*2*tone.hz*t))));}}
  return out;}();return samples;}
-void playChime(){auto& s=chimeSamples();XPLMPlayPCMOnBus(const_cast<std::int16_t*>(s.data()),std::uint32_t(s.size()*sizeof(std::int16_t)),FMOD_SOUND_FORMAT_PCM16,22050,1,0,xplm_AudioInterior,nullptr,nullptr);}
-void messageAlert(){if(!app)return;const auto arrivals=app->fields.arrivals;if(arrivals==lastArrivals)return;lastArrivals=arrivals;++messageAlerts;if(app->settings().chime)playChime();}
+// Speaker = interior (cockpit) bus. Headset = the copilot radio bus, which X-Plane
+// routes to the radio/headset output device and which does not depend on COM selection.
+void playChime(int output){auto& s=chimeSamples();auto play=[&](XPLMAudioBus bus){XPLMPlayPCMOnBus(const_cast<std::int16_t*>(s.data()),std::uint32_t(s.size()*sizeof(std::int16_t)),FMOD_SOUND_FORMAT_PCM16,22050,1,0,bus,nullptr,nullptr);};
+ if(output!=1)play(xplm_AudioInterior);if(output!=0)play(xplm_AudioRadioCopilot);}
+void messageAlert(){if(!app)return;const auto arrivals=app->fields.arrivals;if(arrivals==lastArrivals)return;lastArrivals=arrivals;++messageAlerts;if(app->settings().chime)playChime(app->settings().chimeOutput);}
 XPLMMenuID menu=nullptr;int menuIndex=-1,toggleIndex=-1;bool loopRegistered=false;
 int readBytes(void* p,void* out,int offset,int count){auto& s=*static_cast<Field*>(p)->text;if(!out)return int(s.size());if(offset<0||count<0||size_t(offset)>=s.size())return 0;auto n=std::min(size_t(count),s.size()-size_t(offset));std::memcpy(out,s.data()+offset,n);return int(n);}
 void writeBytes(void* p,void* in,int offset,int count){try{

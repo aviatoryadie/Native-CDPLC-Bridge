@@ -40,11 +40,12 @@ XPLM_API void XPLMSetWindowResizingLimits(XPLMWindowID,int,int,int,int){threadCh
 XPLM_API int XPLMHasKeyboardFocus(XPLMWindowID id){threadCheck();return focus==id;}
 XPLM_API void XPLMTakeKeyboardFocus(XPLMWindowID id){threadCheck();auto old=focus;focus=id;if(old&&old!=id&&window.alive)window.params.handleKeyFunc(old,0,0,0,window.params.refcon,1);}
 XPLM_API void XPLMSetGraphicsState(int,int,int,int,int,int,int){threadCheck();}
-static int sounds=0;static unsigned soundBytes=0;
-XPLM_API FMOD_CHANNEL* XPLMPlayPCMOnBus(void* buffer,uint32_t size,FMOD_SOUND_FORMAT format,int hz,int channels,int loops,XPLMAudioBus bus,XPLMPCMComplete_f,void*){threadCheck();if(buffer&&size&&format==FMOD_SOUND_FORMAT_PCM16&&hz==22050&&channels==1&&loops==0&&bus==xplm_AudioInterior){++sounds;soundBytes=size;}return nullptr;}
+static int sounds=0,headsetSounds=0;static unsigned soundBytes=0;
+XPLM_API FMOD_CHANNEL* XPLMPlayPCMOnBus(void* buffer,uint32_t size,FMOD_SOUND_FORMAT format,int hz,int channels,int loops,XPLMAudioBus bus,XPLMPCMComplete_f,void*){threadCheck();if(buffer&&size&&format==FMOD_SOUND_FORMAT_PCM16&&hz==22050&&channels==1&&loops==0&&(bus==xplm_AudioInterior||bus==xplm_AudioRadioCopilot)){if(bus==xplm_AudioInterior)++sounds;else ++headsetSounds;soundBytes=size;}return nullptr;}
 extern "C" __declspec(dllexport) int StubSounds(){return sounds;}
+extern "C" __declspec(dllexport) int StubHeadsetSounds(){return headsetSounds;}
 extern "C" __declspec(dllexport) unsigned StubSoundBytes(){return soundBytes;}
-extern "C" __declspec(dllexport) void StubReset(int c,int f){sounds=0;soundBytes=0;sdkThread=GetCurrentThreadId();collision=c;failAt=f;attempt=0;wrongThread=0;}
+extern "C" __declspec(dllexport) void StubReset(int c,int f){sounds=0;headsetSounds=0;soundBytes=0;sdkThread=GetCurrentThreadId();collision=c;failAt=f;attempt=0;wrongThread=0;}
 extern "C" __declspec(dllexport) void StubRoot(const char* p){pluginPath=p;}
 extern "C" __declspec(dllexport) int StubCount(){int count=0;for(auto& e:entries)if(e.used)++count;return count;}
 extern "C" __declspec(dllexport) int StubWrongThread(){return wrongThread;}
