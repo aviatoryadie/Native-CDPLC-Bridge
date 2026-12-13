@@ -1,7 +1,13 @@
-NATIVE HOPPIE BRIDGE 0.2.13 RELEASE - WINDOWS x64 / X-PLANE 12
+NATIVE HOPPIE BRIDGE 0.2.14 RELEASE - WINDOWS x64 / X-PLANE 12
 
 Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 0.2.14
+Fixed: the chime Volume slider snapped back while dragging and could not be
+changed.
+The Hoppie code / SayIntentions key is hidden as soon as it has been typed or
+pasted. Tick "Show code" to see it again.
 
 CHANGES IN 0.2.13
 "Chime options..." next to the chime checkbox chooses where it plays: Cockpit speaker (default),
