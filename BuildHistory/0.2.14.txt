@@ -1,0 +1,23 @@
+Native Hoppie Bridge 0.2.14 - volume slider fix, key hidden after entry
+13 December 2026
+
+User reports on 0.2.13: chime outputs work, but Volume could not be changed;
+the key field should hide the key once entered.
+
+Changes
+- Volume slider: the UI no longer re-syncs the volume from saved settings while
+  the slider is held, so dragging works; the value is saved on release.
+- The Hoppie code / SayIntentions key is hidden as soon as it is typed (when the
+  edit finishes) or pasted. 'Show code' shows it again.
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+TestUi 39 checks incl. slider drag with per-frame re-sync and typed-key hiding.
+RunAllTests.cmd: ALL_PASS 21/21 first run; both GUI hosts pass.
+
+Candidate (built from 73d5544, not installed)
+NativeHoppieBridge.xpl 1341FB329979DD8CA79886DBCF72C1285822B2575560B5B49ACAD6C8A34F2308
+Release-Portable.zip B12DABC31351C8EF62F59A7A293E7ECBBD0CA8B557D0E60AB4BF8589DF988D7C
+Source.zip 4289195B80E3BEB7C314260835D04DBF397E2ABC1CAA386AD563A6658D63BE53
+Packaging privacy guard passed.
+
+STATUS: NOT INSTALLED. Not simulator tested.
