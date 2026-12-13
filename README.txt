@@ -6,6 +6,8 @@ client support, separate credentials and provider-isolated durable stores.
 CHANGES IN 0.2.15
 The key is now always hidden when the bridge window opens, even if "Show code"
 was ticked before. Ticking "Show code" reveals it only until X-Plane restarts.
+Diagnostics now show how many new message alerts fired this session and how
+the code is displayed. Diagnostics never include the code itself.
 
 CHANGES IN 0.2.14
 Fixed: the chime Volume slider snapped back while dragging and could not be

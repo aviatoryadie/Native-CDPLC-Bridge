@@ -79,7 +79,7 @@ int wmain(int argc,wchar_t** argv){unsigned checks=0;auto check=[&](bool ok,std:
   {DurableStore store(quietStore);auto id=store.enqueue("TEST123","DSP","telex","ARM_POLL");check(id&&store.begin(id)&&store.finish(id,Delivery::Accepted,"ok"));}
   reset(0,0);load();check(start(name,signature,description)==1);check(wait([&]{return getInt(17)==1;}));
   auto until=std::chrono::steady_clock::now()+std::chrono::seconds(30);while(std::chrono::steady_clock::now()<until&&getInt(19)==0)runFrame();
-  check(getInt(19)>=1);check(!stringField(14).empty());check(sounds()>=1&&sounds()==headsetSounds()&&sounds()==getInt(19));check(stringField(18).find("Chime output: Speaker and headset")!=std::string::npos);check(stringField(18).find("Chime volume: 150%")!=std::string::npos);
+  check(getInt(19)>=1);check(!stringField(14).empty());check(sounds()>=1&&sounds()==headsetSounds()&&sounds()==getInt(19));check(stringField(18).find("Chime output: Speaker and headset")!=std::string::npos);check(stringField(18).find("Chime volume: 150%")!=std::string::npos);check(stringField(18).find("New message alerts this session: ")!=std::string::npos);check(stringField(18).find("HOST_SYNTHETIC_NOT_REAL")==std::string::npos);
   stop();FreeLibrary(plugin);std::filesystem::remove_all(quietStore);check(saveSettings(data,settings));}
  // Scheduled poll storage failures must reach actual DataRefs, even with no jobs.
  settings.on=true;check(saveSettings(data,settings));auto storeRoot=providerStore(data,settings.provider);
