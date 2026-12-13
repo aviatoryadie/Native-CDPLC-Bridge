@@ -1,0 +1,21 @@
+Native Hoppie Bridge 0.2.15 - key always hidden on open, safer diagnostics
+13 December 2026
+
+Changes
+- The Hoppie code / SayIntentions key is always hidden when the bridge window
+  opens, even if 'Show code' was ticked before. 'Show code' reveals it only
+  until X-Plane restarts.
+- Diagnostics show how many new message alerts fired this session and how the
+  code is displayed. Diagnostics never include the code itself.
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+RunAllTests.cmd: ALL_PASS 21/21 first run; both GUI hosts pass.
+
+Candidate (built from b9af1b4; main 5df07f7 has the same tree)
+NativeHoppieBridge.xpl BB86F8B7748214FC54E871C0BD693D0673C5962934916508D0F6524508BD80BA
+Release-Portable.zip 362E5F4E2E3DAB5A0BC2FB3191A899AD1A22667193C9CF2757EEA28CCC12F2A8
+Source.zip CE3FD2BB41AB3D26FA2C1674573C7A6FF558C4B9B9C87849FFD4017FEBD37D9B
+Package self-verification passed (6 files, 107 source files).
+Packaging privacy guard passed.
+
+STATUS: Installed 2026-12-13 (see 0.2.15-Installation.txt). Not simulator tested.
