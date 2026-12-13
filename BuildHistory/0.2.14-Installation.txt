@@ -1,0 +1,19 @@
+Native Hoppie Bridge 0.2.14 installation - 2026-12-13
+Installed in the local X-Plane 12 plugins folder over 0.2.13. X-Plane was confirmed not running.
+Source: 73d55443bf389adb7c5849d4be49d0394721dc9a (merged to main by PR 3 as 19d5447; main
+adds only BuildHistory/0.2.14.txt). Existing verified package used; no rebuild. Validation
+results for this build are recorded in BuildHistory/0.2.14.txt (offline, LIVE_REQUESTS=0;
+packaging privacy guard passed).
+Installed binary SHA256 1341FB329979DD8CA79886DBCF72C1285822B2575560B5B49ACAD6C8A34F2308
+Release-Portable.zip SHA256 B12DABC31351C8EF62F59A7A293E7ECBBD0CA8B557D0E60AB4BF8589DF988D7C
+Source.zip SHA256 4289195B80E3BEB7C314260835D04DBF397E2ABC1CAA386AD563A6658D63BE53
+Package hashes re-verified before install. Only the packaged NativeHoppieBridge.xpl
+was copied; no test DLLs installed. Installed hash verified equal to the package.
+Previous plugin folder (0.2.13 binary D27D9039...8D214641 and BridgeData, 27 files) backed up
+and hash-verified before install; backup retained locally.
+All 26 preexisting BridgeData file hashes unchanged after install.
+Release status: local prerelease, tagged v0.2.14; GitHub Release to be published from
+January 4, 2027.
+INSTALLATION_PERFORMED=1
+SIMULATOR_TEST=NOT_EXECUTED (volume slider drag and key hiding not yet checked in the simulator)
+STABLE_ACCEPTANCE=PENDING (see Requirements/StableAcceptance.txt)
