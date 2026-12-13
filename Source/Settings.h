@@ -6,7 +6,7 @@
 #include <sstream>
 namespace nativebridge {
 struct Settings {
- bool on=false,showCode=true,chime=true;int chimeOutput=0,chimeVolume=100; // output: 0 cockpit speaker, 1 headset, 2 both; volume percent 10-200std::string callsign,code;int left=100,top=650,width=640,height=430;
+ bool on=false,showCode=true,chime=true;int chimeOutput=0,chimeVolume=100; /* output: 0 cockpit speaker, 1 headset, 2 both; volume percent 10-200 */std::string callsign,code;int left=100,top=650,width=640,height=430;
  Provider provider=Provider::Hoppie;std::string sayIntentionsCode; const std::string& activeCode()const{return provider==Provider::SayIntentions?sayIntentionsCode:code;} bool operator==(const Settings&)const=default;
 };
 inline bool validCredential(const std::string& s){return s.size()<=256&&std::all_of(s.begin(),s.end(),[](unsigned char c){return c>32&&c<127;});}

@@ -63,7 +63,7 @@ public:
    try{auto account=accountRoot(root,r.credential,r.callsign);scope_=scope(account)+":"+r.callsign;callsign_=r.callsign;
     worker_=std::make_unique<Worker>(account,factory(r.credential),std::chrono::seconds(5),callsign_,true,true,true);
     GUID nonce{};if(FAILED(CoCreateGuid(&nonce)))throw std::runtime_error("SESSION_NONCE_FAILED");std::memcpy(&session_,&nonce,8);if(!session_)session_=1;owner_=caller;last_=std::chrono::steady_clock::now();submissions_.clear();ack_.reset();r.session=session_;r.code=Ok;
-   }catch(...){stop();r.code=Rejected;text(r.reason,"Client journal/transport initialization failed");}return;
+   }catch(const std::exception& e){stop();r.code=Rejected;text(r.reason,std::string("Client journal/transport initialization failed: ")+e.what());}catch(...){stop();r.code=Rejected;text(r.reason,"Client journal/transport initialization failed");}return;
   }
   if(caller!=owner_||r.session!=session_||!worker_){r.code=Disconnected;return;}
   const std::string suppliedScope=r.scope;last_=std::chrono::steady_clock::now();text(r.callsign,callsign_);text(r.scope,scope_);

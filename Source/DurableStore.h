@@ -11,7 +11,7 @@ inline std::filesystem::path pathFromUtf8(std::string_view value){std::u8string 
 inline bool portableDirectory(const std::filesystem::path& root,bool create){
  if(!root.is_absolute()||root.lexically_normal()!=root)return false;
  auto attrs=GetFileAttributesW(root.c_str());
- if(attrs==INVALID_FILE_ATTRIBUTES){if(!create||!CreateDirectoryW(root.c_str(),nullptr))return false;attrs=GetFileAttributesW(root.c_str());}
+ if(attrs==INVALID_FILE_ATTRIBUTES){if(!create)return false;if(!CreateDirectoryW(root.c_str(),nullptr)&&GetLastError()!=ERROR_ALREADY_EXISTS)return false;attrs=GetFileAttributesW(root.c_str());}
  return attrs!=INVALID_FILE_ATTRIBUTES&&(attrs&FILE_ATTRIBUTE_DIRECTORY)&&!(attrs&FILE_ATTRIBUTE_REPARSE_POINT);
 }
 inline std::uint64_t checksum(const std::vector<unsigned char>& data){std::uint64_t value=14695981039346656037ULL;for(auto byte:data){value^=byte;value*=1099511628211ULL;}return value;}

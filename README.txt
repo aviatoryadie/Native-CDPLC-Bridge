@@ -4,10 +4,10 @@ Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
 
 CHANGES IN 0.2.13
-"Chime output" chooses where the chime plays: Cockpit speaker (default),
+"Chime options..." next to the chime checkbox chooses where it plays: Cockpit speaker (default),
 Headset, or Speaker and headset. Headset uses X-Plane's radio audio output,
 so set your headset as the radio output device in X-Plane's sound settings.
-"Chime volume" (10-200%, default 100%) with a "Test chime" button.
+Volume (10-200%, default 100%) and a "Test chime" button are in the same popup.
 Stored only when not the default, so older builds still read default settings.
 
 CHANGES IN 0.2.12
