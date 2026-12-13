@@ -1,0 +1,25 @@
+Stable release acceptance checklist - live simulator
+Run on the installed candidate in X-Plane 12. Record PASS/FAIL and notes for
+each line in the build's BuildHistory installation file. Never record logon
+codes, ACARS keys or private message logs.
+
+For EACH provider (Hoppie, then SayIntentions):
+ 1. Select provider, enter credential, Bridge ON: status reaches Connected.
+ 2. Aircraft identity matches the loaded aircraft callsign.
+ 3. Telex out: send a free-text/company message; server accepts it.
+ 4. Telex in: receive a reply; it displays, chimes and is acknowledged once.
+ 5. Inforeq (e.g. METAR/ATIS) request and reply.
+ 6. CPDLC logon to a test/online station, receive a clearance or message,
+    respond (WILCO/UNABLE), then logoff.
+ 7. Network drop: disconnect network for 60 s; status leaves Connected;
+    reconnect; polling resumes; nothing is resent automatically.
+ 8. Bridge OFF then ON: clean stop and reconnect, no duplicate messages.
+ 9. Change aircraft or callsign: old session ends, new identity connects.
+10. Restart X-Plane: settings and ON/OFF preference persist; inbox state intact.
+
+Cross-provider:
+11. Switch Hoppie -> SayIntentions: old connection stops, nothing replayed.
+12. UniversalCDU client: connects, sends and receives through the bridge.
+13. Export diagnostics: contains no credentials.
+
+Stable when every line passes for both providers with no crash or freeze.

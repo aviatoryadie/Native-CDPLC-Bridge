@@ -1,0 +1,35 @@
+Native Hoppie Bridge 0.2.10 - first Release build
+12 December 2026
+
+Baseline: 0.2.9 (UniversalCDU client, session lifecycle fix). Bridge behavior unchanged.
+
+Changes
+- Shipped plugin and ImGui now compile /O2 /DNDEBUG and link /OPT:REF /OPT:ICF.
+  PDB is produced beside the candidate but not packaged. Package is named
+  NativeHoppieBridge-<version>-Release-Portable.zip; BUILD_IDENTITY records Release.
+- Retired the historical widget entrypoints (Source/Plugin.cpp,
+  Source/PluginIntegrated.cpp), their test hosts (PluginHost, IntegratedHost,
+  SdkStub, SdkIntegrated, WidgetsStub), TestHost.cmd, TestIntegratedHost.cmd,
+  CheckHostSyntax.cmd, CheckPluginSyntax.cmd and the old root Deliver*/Package scripts.
+  TestGuiNativeHost replaced those hosts in earlier builds.
+- Added Build/RunAllTests.cmd: runs every suite with fresh fixture folders,
+  clears NoDefaultCurrentDirectoryInExePath, builds the versioned candidate and
+  runs the native GUI host for Hoppie and SayIntentions.
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+RunAllTests.cmd: ALL_PASS. 5296 counted checks, same as 0.2.9:
+Core 175; HTTP 51; UI 29; adapters 61; audit 9; failure recovery 25;
+persistent 2494; portable store 26; providers 70; runtime 1900;
+scheduled recovery 27; settings 118; settings recovery 60; packaging 8.
+Client session suite PASS. Production runtime check PASS (no test injection).
+GUI syntax checks PASS. Actual compiled module: Hoppie 121, SayIntentions 122.
+Toolchain: MSVC 19.52.37032 x64, C++20, /W4 /WX first-party.
+
+Candidate (not packaged, not installed)
+NativeHoppieBridge.xpl SHA256
+956CFA13A29507AFE1E1856FE0962A1226E202B413111D5E245628565D3DC1E3
+1,030,656 bytes (Debug-flag build of the same source: 4,046,848 bytes).
+Dependencies: XPLM_64, OPENGL32, USER32, WINHTTP, ole32, ADVAPI32, SHELL32,
+KERNEL32. No VC++ runtime or debug CRT DLLs; same list as 0.2.9.
+
+STATUS: NOT INSTALLED. Not simulator tested. Live SayIntentions still unverified.

@@ -1,0 +1,36 @@
+Native Hoppie Bridge 0.2.3 Debug - 28 October 2026
+
+Added Hoppie/SayIntentions service selection, separate credentials and isolated
+durable stores. Old settings migrate to Hoppie by default. Switching stops the
+old connection and clears transient interface fields. Diagnostics identify
+provider/endpoint and distinguish real-message activity from pings and polls.
+Packets pass through unchanged. FF777's built-in transport remains independent.
+
+2518 offline checks passed: core 175, runtime 1900, settings 118, HTTP 51,
+UI 29, provider isolation 70, native module Hoppie 87 and SayIntentions 88.
+All SDK/HTTP interactions mocked; UI visually inspected offscreen for both.
+Exports and static-runtime dependencies checked. No live requests, simulator
+launch, installation or GitHub upload. Installed 0.2.2 hash is unchanged:
+C1F4ABEC23F2AEFB684298766580461801CDE050A92EC239E772C1E302EBE0BF
+Live authentication, server behaviour and cockpit CPDLC remain unverified.
+Preserve a settings backup: old 0.2.2 cannot read the migrated schema 2 file.
+
+Existing client implementation corroborates endpoint and Hoppie-style fields:
+https://raw.githubusercontent.com/liz3/garmin3kacars/master/src/Hoppie.mjs
+Primary credential/integration references:
+https://kb.sayintentions.ai/knowledgebase
+https://p2.sayintentions.ai/p2/docs/
+No third-party implementation code was incorporated.
+
+Reproduce tests using fresh absolute fixture directories:
+Build/TestCore.cmd
+Build/TestRuntime.cmd <fresh-runtime-fixture>
+Build/TestSettings.cmd <fresh-settings-fixture>
+Build/TestHttp.cmd
+Build/TestUi.cmd
+Build/TestProviders.cmd <fresh-provider-fixture>
+Build/BuildGuiCandidate.ps1
+Build/TestGuiNativeHost.cmd 0.2.3 <fresh-host-fixture> hoppie
+Then run GuiNativeHost.exe from Build/Candidate-0.2.3 with a different fresh
+fixture path and sayintentions as second argument. Mocks are not packaged.
+Build preserves existing candidate binaries; use a new version for another build.

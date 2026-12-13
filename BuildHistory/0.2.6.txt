@@ -1,0 +1,71 @@
+Native Hoppie Bridge 0.2.6 - scheduled and action failure recovery
+29 October 2026 (Europe/Berlin)
+
+All three findings from the 0.2.5 deep review are corrected.
+
+F1: Automatic poll/ping durable-store failures
+Worker now publishes an unhealthy store on every unhealthy loop path and checks
+health immediately after automatic enqueue operations, before eligibility.
+The empty-job case therefore clears ready/linked and exposes STORE_FLUSH_FAILED
+without requiring an unrelated command.
+The regression arms polling with a synthetic accepted message, connects, locks
+store.next, waits through the real first-poll deadline, and checks UI failure,
+worker status and SDK-ready zero. A gated prepare transport separately tests
+automatic ping enqueue failure after the store opens. Stop remains responsive.
+Actual compiled-module tests repeat the scheduled-poll lock fault for Hoppie
+and SayIntentions and check the real comm_ready/status/diagnostic DataRefs.
+
+F2: Zero-sequence settings-queue rejection
+Controller records submitted settings and saveSequence only after a nonzero
+sequence is accepted. A rejected submission resets the dedup snapshot, preserving
+the dirty state so identical settings can be submitted again. The last accepted
+sequence is not falsely replaced by zero.
+Tests saturate the diagnostic queue, observe save rejection, allow it to drain,
+retry the same settings, and verify saved view, disk contents and cleared error.
+The earlier nonzero-sequence I/O-failure retry tests remain in the suite.
+
+F3: Held-message archive error visibility
+Controller keeps an actionError separate from transport status. The UI error
+area and diagnostic metadata include it. An unsuccessful archive retains the
+error across ticks while the healthy connection may remain Connected. A
+successful archive clears it; selecting another provider clears the old
+provider's action error. Held messages are preserved on archive failure.
+Tests deny History directory creation, verify persistent error and diagnostic
+visibility, remove only the synthetic blocker, retry, and verify held removal
+and error clearance.
+
+Validation
+5276 checks, all passed:
+Core 175; runtime 1900; settings/restart 118; mocked HTTP 51; ImGui UI 29;
+providers 70; adapters 61; persistent engine 2494; portable store 26;
+earlier audit 9; settings recovery 60; packaging guards 8; prior failure
+recovery 25; new scheduled/queue/archive recovery 27;
+actual compiled plugin Hoppie 111 and SayIntentions 112.
+Production configuration/injection check passed. /W4 /WX first-party builds.
+The unchanged parser passed 110000 AddressSanitizer stress cases in the 0.2.5
+deep review. Those cases were not rerun or added to the 5276 total here.
+
+Build identity
+Windows x64 Debug, static runtime; current ImGui entrypoint.
+Binary SHA256:
+6EB2D2DC337D9B2B2C882155F8D22FE3E59A1A0EFD457018C6EFEE7A2AB53092
+Folder:
+<project>\Build\Candidate-0.2.6
+Portable package:
+NativeHoppieBridge-0.2.6-Debug-Portable.zip
+Matching source:
+NativeHoppieBridge-0.2.6-Source.zip
+PackageCandidate verifies extracted payload/source manifests and records the
+verified GitHub source commit in BUILD_IDENTITY.json. Final archive hashes and
+delivery proof are alongside the candidate. Test DLLs and fixture data are not
+included in the portable/source packages.
+
+Limits and preservation
+Offline synthetic credentials, mocked HTTP/SDK and offscreen OpenGL only.
+No live service request, simulator launch or installation was performed.
+Live SayIntentions authentication, polling, CPDLC and cockpit receipt remain
+unverified. The FlightFactor 777 built-in transport remains separate.
+No claim of universal aircraft support or error-free software.
+Installed binary was observed as 0.2.4 and is left unchanged:
+2A59F412460A1B7CD5944F118D59110A83D8D59797C581E5CF3AA4637D347968
+All previous candidate binaries and archives are preserved.

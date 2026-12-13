@@ -1,0 +1,26 @@
+Native Hoppie Bridge 0.2.10 installation - 2026-12-12
+Installed in the local X-Plane 12 plugins folder. X-Plane was confirmed not running.
+Source: main 090975f404ab51ef5a4e8a211b8c24b2f8c6c632 (PR 2 merge; source identical to 0ab0cc1).
+Fresh Release rebuild from that commit before packaging. RunAllTests.cmd: ALL_PASS,
+LIVE_REQUESTS=0 (same 5296 counted checks; GUI host Hoppie 121, SayIntentions 122).
+PackageCandidate.ps1: PACKAGE_VERIFIED_VERSION=0.2.10, SOURCE_FILES=99.
+Installed binary SHA256 9DD4F6A446A929020B5AD3C38EE352E664EB3E6BE75BC78A30EAAD133FDD4B94
+(fresh rebuild; the 956CFA13... hash in 0.2.10.txt was the earlier test build of 0ab0cc1).
+Release-Portable.zip SHA256 976CF7049D9F60B74555092F65B200CDCC28A9E454C13EF004EC3ABA76F33611
+Source.zip SHA256 DC680705F4DC6ADB154BE5B43375529D932A734755988DAE8E05CBA41F9836E5
+Only the packaged NativeHoppieBridge.xpl was copied; no test DLLs installed.
+Installed hash verified equal to candidate and staged payload.
+Previous plugin folder (0.2.9 binary F0E088EE...6EAE and BridgeData) backed up
+and hash-verified before install; backup retained locally.
+All 25 preexisting BridgeData file hashes unchanged after install.
+INSTALLATION_PERFORMED=1
+SIMULATOR_TEST=NOT_EXECUTED
+STABLE_ACCEPTANCE=PENDING (see Requirements/StableAcceptance.txt)
+
+Privacy audit before release (user rule: no private user data in builds/releases):
+- Release-Portable.zip: no private files, paths, usernames, emails or credentials in
+  text entries. NativeHoppieBridge.xpl embeds the build machine's absolute PDB path.
+- Source.zip: every entry tracked at the source commit. No credentials found. Older
+  BuildHistory records and legacy scripts contain local folder paths; one test file
+  and one history file contain a callsign also used in local runtime data.
+- GitHub release NOT created and zips NOT uploaded pending a privacy-clean build.

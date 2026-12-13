@@ -1,0 +1,125 @@
+NATIVE CDPLC BRIDGE 0.2.4 - COMPLETE SOURCE RECHECK
+29 October 2026 (Europe/Berlin)
+Disposition: THREE ADDITIONAL CONFIRMED FINDINGS - NOT A CLEAN REVIEW
+
+Scope: reviewed all 18 first-party Source files, the supported ImGui entrypoint,
+shared transport/worker/store/settings/adapter modules, SDK and UI callbacks,
+provider routing, historical entrypoints and build/package helpers. Verified
+recorded vendor hashes; the only upstream difference is the documented native
+viewport/scissor patch in imgui_impl_opengl2.cpp. This is not a claim that every
+line of the unchanged third-party library received a fresh manual audit.
+
+FINDINGS
+
+R1 - HIGH: OFF can be refused by a malformed SayIntentions credential draft.
+Source: Source/Controller.h:25-26; Source/Ui.cpp credential editing and apply.
+apply() only preserves the previous Hoppie code when switching OFF with an
+invalid draft. It does not do the equivalent for sayIntentionsCode. Validation
+therefore rejects the entire OFF request before stopping the worker.
+Reproduced with an already connected synthetic SI session, on=false and an
+SI key containing an internal space. apply returned false; settings.on remained
+true and the transport remained linked. The UI uses this same collect/apply
+path, and InputText permits an internal space.
+Impact: the OFF checkbox does not reliably stop the connection while correcting
+an invalid SI key. This is a control defect, not a network-service outage.
+Positive control: menu-equivalent OFF using the last valid settings stopped
+the same worker. That path is a workaround; it does not fix the checkbox.
+Recommended correction: honor stop intent independently of draft validity,
+retain previously validated credentials when saving OFF, and test invalid
+active/inactive keys for both providers through the UI and compiled plugin.
+
+R2 - MEDIUM: A failed settings save can become stuck and its error can disappear.
+Source: Source/SettingsService.h:21-22; Source/Controller.h:28.
+On saveSettings failure, SettingsService sets SETTINGS_SAVE_FAILED but leaves
+view.ok true from the earlier successful load/save. Controller has already
+recorded the requested settings in submitted_. Reapplying the identical desired
+settings after a temporary lock is removed does not queue another save, because
+submitted_ equals settings_ and view.ok is still true. A successful diagnostic
+export then clears the shared error string without fixing the failed save.
+Reproduction:
+1. Load a valid synthetic saved key.
+2. Hold BridgeSettings.ini open without delete sharing, blocking atomic replace.
+3. Clear the key through apply; observe SETTINGS_SAVE_FAILED.
+4. Release the lock and reapply exactly the same settings.
+5. Saved state and disk still contain the old synthetic key.
+6. Export diagnostics successfully: the unresolved save error disappears.
+Three assertions fail: identical retry does not persist; export masks the
+unresolved error; cleared key remains on disk.
+Positive control: change an unrelated geometry value, then apply; that new
+snapshot saves successfully. This isolates retry/deduplication logic rather
+than a permanent permissions or test-environment failure.
+Impact: settings edits may be lost on restart; a code the user tried to clear
+may reappear. The initial failure is reported, but later diagnostic export can
+hide it. No actual user key was read or modified in this probe.
+Recommended correction: track pending/failed/saved revisions explicitly, allow
+retry of a failed desired revision, and separate diagnostic-export errors from
+settings load/save errors. Export success must not clear an unresolved save
+failure. Persisted-state confirmation should drive clear/save success feedback.
+
+R3 - MEDIUM: A failed durable store can still be displayed as Connected.
+Source: Source/Worker.h:16,41,46; Source/Controller.h:18,61.
+After an accepted ping, status.linked is true. A later store write failure makes
+status.ready false, but does not clear linked. Controller status does not mask
+linked when ready is false, and tick gives linked precedence when choosing its
+user-facing reason. The adapter correctly sets SDK comm_ready to zero, while
+the UI still shows Connected and uses the green linked colour.
+Reproduced by locking a synthetic store.next after an accepted connection,
+then submitting a synthetic telex. Storage failure was detected as
+STORE_FLUSH_FAILED; SDK_COMM_READY=0; UI_REASON=Connected.
+Impact: the UI and diagnostics misrepresent a failed, nonfunctional channel.
+The probe did not demonstrate transmission past the storage failure.
+Recommended correction: clear linked on fatal store/worker errors, require
+ready and a live worker for effective connection state, and give failure state
+precedence in the controller/UI. Test failure after a prior successful session,
+not only startup failures. Recovery must preserve uncertain-delivery holds.
+
+REPRODUCTION RESULTS
+Evidence/CodeRecheck-024/FailureProbesConfirm.txt
+15 assertions: 10 passed, 5 failed, representing R1-R3 above.
+All requests were mocked. File locks and contents were synthetic, confined to
+audit fixtures. No live Hoppie or SayIntentions requests were made.
+
+OTHER VERIFICATION
+- Original 0.2.3 audit fixes rerun: 9 audit regressions passed.
+- Settings-load recovery coverage rerun: 60 checks passed.
+- Packaging immutability coverage rerun: 8 checks passed.
+  These earlier fixes remain valid; R2 concerns a later save failure after a
+  successful load, rather than the already-fixed initial-load failure.
+- Current GUI, integrated legacy plugin, integrated host and GUI host syntax
+  scripts completed without compilation errors.
+- Historical offline foundation source compiled separately as an object.
+- MSVC production static analysis completed. Only the existing GetTickCount
+  jitter-seed warning was reported; no monotonic timer defect was demonstrated.
+- 110000 parser malformed-input/escape stress cases passed under AddressSanitizer.
+  Sanitizer success is not a proof of correct control/recovery logic.
+- All 89 entries in the existing release source manifest match the reviewed
+  workspace files. Portable/source ZIP hashes remain unchanged and correct.
+- No new packaged binary or production source modification was made.
+
+BUILD / INSTALLATION IDENTITY
+Reviewed binary, and currently installed binary, both match 0.2.4:
+2A59F412460A1B7CD5944F118D59110A83D8D59797C581E5CF3AA4637D347968
+This differs from the previously installed 0.2.2 baseline: the user-installed
+0.2.4 is now present. This review did not install or replace it.
+Matching source commit: 756e3f5d2c319321d92f0d84ea1a5f0fb65cfce9.
+No GitHub release, tag or source changes were performed during this review.
+
+LIMITS
+No simulator was launched or operated. No live service compatibility, real
+CPDLC exchange or cockpit receipt was established. Historical Plugin.cpp and
+PluginIntegrated.cpp are not the supported distributed entrypoint and retain
+legacy behaviour; their compile checks do not establish provider compatibility.
+The distributed entrypoint remains Source/PluginImGui.cpp.
+
+NEXT DEVELOPMENT
+Correct R1-R3 in a new version, retain these negative/positive controls as
+regression tests, and extend actual-module UI/storage-failure coverage. Preserve
+0.2.4 artifacts for traceability. A clean review cannot be claimed from the
+previous offline test totals while these reproducible failures remain.
+
+EVIDENCE LOCATION
+<project>\Evidence\CodeRecheck-024
+FailureProbes.cpp; RunProbesConfirm.cmd; FailureProbesConfirm.txt
+CompileResults.csv and individual compilation logs
+AuditRegressionTests.txt; SettingsRecoveryTests.txt; PackagingRegressions.txt
+StaticAnalysis.txt; ParserStress.txt; Integrity.json

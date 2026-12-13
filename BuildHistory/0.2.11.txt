@@ -1,0 +1,33 @@
+Native Hoppie Bridge 0.2.11 - privacy hardening
+12 December 2026
+
+User rule: no private user data in any build, package or release.
+Bridge behavior unchanged from 0.2.10.
+
+Changes
+- Plugin links with /PDBALTPATH: the binary records only NativeHoppieBridge.pdb,
+  never the local build folder.
+- PackageCandidate privacy guard, before any write, refuses: untracked files;
+  BridgeData/PrivateStore/Evidence/Staging/Reports paths, logs and key files;
+  the project path, drive-letter paths (outside build scripts), user-profile
+  paths, e-mail addresses or the Windows user name in shipped text; and a
+  binary embedding the project path or user name.
+- Local folder paths removed from BuildHistory and BACKUP.md; a locally used
+  callsign in an audit test replaced by synthetic TST001.
+- Retired Package023.ps1 (0.2.3 packager with an embedded local path).
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+RunAllTests.cmd: ALL_PASS, 5298 counted checks. Packaging 10 (7 preflight
+guards + 3 privacy cases); all other suites unchanged from 0.2.10.
+Actual compiled module: Hoppie 121, SayIntentions 122.
+PackageCandidate: privacy guard passed, PACKAGE_VERIFIED_VERSION=0.2.11, 99 files.
+Independent audit of both zips and the binary: no local paths, user name,
+e-mail, BridgeData values or credentials. PDB reference is file name only.
+
+Candidate (built from 0e936ef, not installed)
+NativeHoppieBridge.xpl 1,030,656 bytes SHA256
+7E464BBA7A7E8C4A53BFFDDED19FC34C167F08CAB3B8BFE1536A2D70C2A819BD
+Release-Portable.zip E81A3B0E4E45E9E1E2FF390E7A13D604748397D6FEEF21790B71A6161EADA321
+Source.zip EB0DDD0D1DE54A03C37BBFB6A942B31C460894C77B55D1C3D789BAFAEDBD6139
+
+STATUS: NOT INSTALLED. Not simulator tested.

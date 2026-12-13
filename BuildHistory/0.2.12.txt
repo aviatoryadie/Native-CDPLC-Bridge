@@ -1,0 +1,35 @@
+Native Hoppie Bridge 0.2.12 - optional incoming-message chime
+12 December 2026
+
+User request: Zibo/LevelUp 737 and other aircraft give no audible cue for new
+ACARS/CPDLC messages. Must be switchable so aircraft with their own bell do not
+ring twice.
+
+Changes
+- Short synthesized two-tone chime (22.05 kHz mono PCM16, ~0.9 s) played with
+  XPLMPlayPCMOnBus on xplm_AudioInterior when a new message is surfaced to the
+  HoppieBridge interface. Not played in UniversalCDU client mode.
+- 'Chime on new message' checkbox, default ON. Persisted as chime=0 only when
+  OFF, so default settings files remain readable by 0.2.11 and earlier.
+- New read-only DataRef aoxbridge/message_alert counts surfaced messages.
+- Diagnostics show 'Message chime: ON/OFF'.
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+SDK 4.3 XPLMSound.h declarations confirmed. RunAllTests: 20 PASS, 1 FAIL on first
+run (SayIntentions GUI host check 106, UniversalCDU acquire, line 60). Not
+reproduced in 54 further SayIntentions runs (incl. 10 under full CPU load), 10
+Hoppie runs, or 20 runs of 0.2.11. Unrelated to the chime path. Test now logs
+the acquire refusal reason if it recurs.
+Counts: Core 175; HTTP 51; UI 29; adapters 63; runtime 1900; persistent 2494;
+providers 70; portable store 26; settings 128; settings recovery 60; audit 9;
+packaging 10; client session, failure and scheduled recovery PASS.
+Actual compiled module: Hoppie 140, SayIntentions 141 (one sound per message;
+none with chime OFF).
+
+Candidate (built from be0b945, not installed)
+NativeHoppieBridge.xpl D9F07F463122FC85EF7BA67E914EFC2A32290E7BB3D1ACE6F9EF1B9A94969E9C
+Release-Portable.zip 430D876E0547C07F63D8092046F8A4833CAAD0153C8B76CA869AABD9B4A8708F
+Source.zip C5135F360D8EB061A3858E250C0BBA38FE3C293CEEA9D8187F0D16F76E991B19
+Packaging privacy guard passed.
+
+STATUS: NOT INSTALLED. Not simulator tested (chime audio not yet heard in sim).

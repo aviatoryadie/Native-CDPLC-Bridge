@@ -1,0 +1,60 @@
+NATIVE CDPLC BRIDGE 0.2.4 DEBUG - AUDIT FIX VALIDATION
+29 October 2026 (Europe/Berlin)
+
+Disposition: PASS OFFLINE. Four 0.2.3 audit findings corrected. Not installed.
+Live SayIntentions and actual cockpit acceptance remain unverified.
+
+F1: Callsign handover preserves a draft explicitly bound to the replacement
+identity on the same provider/account. Stale identity drafts and cross-provider
+or credential transitions remain cleared. The preserved draft is submitted
+once after reconnection. Both compiled-plugin provider tests switch from the
+fallback TEST123 to AIRCRAFT7 while writing the outgoing packet and verify the
+actual request's sender and returned messages.
+
+F2: Failed settings loads enter a non-writing recovery state. Controller apply,
+automatic identity updates, menu toggles and geometry saves cannot replace the
+original file. The UI disables settings edits. Restore a known-good file while
+X-Plane is closed, or deliberately rename the failed file to start fresh.
+Tests preserve unsupported, malformed, incomplete, empty, NUL-containing and
+locked files, including after diagnostics export. No transport is created.
+
+F3: Diagnostics distinguish selected provider from the actual session provider
+and endpoint. Old counters retain their session identity even if no new worker
+starts because the selected provider has no key. Never-started sessions are
+labelled NONE. Ping, poll and actual-message counters remain distinct.
+
+F4: PackageCandidate.ps1 preflights all outputs before any mutation. It creates
+and verifies source/portable archives in a unique working directory, verifies
+source stability, checks outputs again and finalizes with non-overwriting file
+moves. No resume mode can mutate completed outputs. The old Package023 wrapper
+also rejects sealed output before touching its manifests. Failed work is kept
+for review; completed artifacts are not silently overwritten.
+
+VALIDATION
+12 compiled test scripts passed, including audit and recovery regressions.
+Core 175; runtime 1900; settings 118; HTTP 51; UI 29; provider isolation 70;
+adapter 61; persistent 2494; portable state 26; audit regressions 9;
+settings recovery 60; packaging guards 8; native module Hoppie 98 / SI 99.
+5198 numerical checks passed, plus the production configuration check.
+110000 deterministic parser stress cases passed under AddressSanitizer.
+MSVC static analysis completed; only existing GetTickCount jitter-seed warnings
+were reported. No monotonic timer defect was demonstrated.
+Offscreen previews visually inspected. SDK and HTTP mocked; no live traffic.
+
+The same corrected regression scenarios fail against the preserved 0.2.3
+source and pass against 0.2.4. The settings fixture writes binary bytes to
+avoid Windows text-newline differences; baseline still overwrites its schema,
+whereas the corrected version preserves the original bytes.
+Evidence: Evidence/Fixes-024. Source entry: Source/PluginImGui.cpp.
+Historical entrypoints are not the distributed runtime.
+
+Candidate binary SHA-256:
+2A59F412460A1B7CD5944F118D59110A83D8D59797C581E5CF3AA4637D347968
+Installed 0.2.2 remains unchanged:
+C1F4ABEC23F2AEFB684298766580461801CDE050A92EC239E772C1E302EBE0BF
+0.2.3 portable ZIP is preserved with its original hash and HOLD audit status.
+
+Packaging writes the verified source commit, archive checksums and matching
+source manifest alongside this candidate. Source commits and ZIPs do not
+establish installation or simulator validation. No X-Plane launch or installation
+was performed. FF777's built-in connection remains separate from this bridge.

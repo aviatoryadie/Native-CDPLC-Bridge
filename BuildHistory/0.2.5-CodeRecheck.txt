@@ -1,0 +1,110 @@
+NATIVE CDPLC BRIDGE 0.2.5 - DEEP CODE REVIEW
+29 October 2026 (Europe/Berlin)
+Disposition: THREE CONFIRMED FINDINGS; follow-up correction recommended.
+
+Scope
+Reviewed all 18 first-party Source files: supported ImGui entrypoint, GUI backend,
+UI, controller, settings/service, provider/credentials, adapter/parser, transport,
+worker and durable store, plus both historical entrypoints. Checked supported
+build/package/verification behavior, existing tests, source identity and vendor
+provenance. This is not a claim of a fresh line-by-line audit of all unchanged
+Dear ImGui code. No production source changed in this review.
+
+F1 HIGH: Scheduled polling can hide a fatal storage failure and stay Connected
+Locations: Source/Worker.h:34-37; Source/Controller.h:61.
+Automatic poll and ping enqueue results are not consistently published. If
+enqueuePoll fails its durable commit while the store has no queued jobs,
+eligible returns empty and the jobs-empty branch skips publish. Subsequent
+iterations continue immediately because the store is unhealthy. WorkerStatus
+therefore retains ready=true and linked=true from the earlier successful ping.
+Controller and Adapter trust that stale status: UI says Connected and the
+hoppiebridge/comm_ready DataRef remains 1 although polling has stopped.
+This is a separate path missed by the earlier 0.2.5 storage-status correction,
+whose test exercised an aircraft Send command, which does publish failure.
+
+Reproduction: seed synthetic accepted outbound state to arm polling; connect;
+hold store.next open exclusively; wait through the real 20-second first-poll
+deadline. Observed UI=Connected, Worker reason=MOCK_ACCEPTED, SDK_READY=1,
+POLL_ATTEMPTS=0. A subsequent retry-link command publishes the store state and
+reveals STORE_FLUSH_FAILED. That positive control confirms the poll enqueue
+actually poisoned the store, rather than merely not becoming due.
+Corrective direction: publish every automatic enqueue failure that changes store
+health; ensure all unhealthy-store/exit paths invalidate effective readiness and
+connection status independently of whether any jobs remain.
+Add automatic-poll and automatic-ping fault tests, including the empty-job case.
+
+F2 MEDIUM: Settings queue rejection makes the identical retry a false success
+Locations: Source/Controller.h:28; Source/SettingsService.h:29-30.
+Controller stores submitted_=settings_ even when SettingsService::save returns
+zero because the queue is full. saveSequence_ then becomes zero. Once the queue
+drains, the identical snapshot satisfies the dedup test, view.ok remains true
+from initial loading, and the failedSequence condition cannot match zero.
+apply returns true without submitting a save. Saved view/file retain the earlier
+credential or preference and SETTINGS_QUEUE_BUSY remains.
+This differs from the already-fixed nonzero save sequence that later fails I/O.
+
+Reproduction: fill the bounded queue with synthetic diagnostic exports; apply a
+different synthetic credential until SETTINGS_QUEUE_BUSY rejects the save; allow
+the queue to drain; reapply identical settings. apply returns true but the saved
+credential is still different. Reproduced in two separate fresh fixture roots.
+No real credentials or live requests were used.
+Corrective direction: advance submitted state only after a nonzero sequence is
+accepted, or explicitly preserve an unscheduled dirty revision and retry it.
+Test zero-sequence rejection independently from post-submission I/O failure.
+
+F3 MEDIUM: A failed held-message archive loses its user-facing error
+Locations: Source/Controller.h:48 and :61-62; Source/Worker.h:32,37.
+When archiveHeld returns false, tick assigns "Held message could not be archived"
+then overwrites it with the normal connection status in the same tick.
+The transport may remain Connected, while the held request continues blocking
+dependent CPDLC messages and the user never sees why Archive failed. The worker
+may replace its generic failure reason with DEFINITE_NON_SUBMISSION_RETRY_REQUIRED.
+The message is preserved; no message loss or retransmission was observed.
+
+Reproduction: create a synthetic held request, block creation of the History
+directory with a regular file, connect, then archive. Error never appears in
+Controller::reason; UI stays Connected and held item remains. Removing the
+synthetic blocker and retrying archives successfully.
+Corrective direction: keep action errors separate from transport connection
+status and retain them until recovery, dismissal or a successful new action.
+Preserve held messages when archival cannot be durably completed.
+
+Verification
+All existing 5231 checks re-executed and passed:
+core 175; runtime 1900; settings/restart 118; mocked HTTP 51; ImGui UI 29;
+providers 70; adapters 61; persistent engine 2494; portable store 26;
+earlier audit 9; initial settings recovery 60; packaging guards 8;
+0.2.5 failure recovery 25; actual compiled plugin Hoppie 102, SayIntentions 103.
+New probes: 18 assertions, 15 pass and 3 fail, covering the three findings above.
+Failures reproduced twice with fresh synthetic fixtures; second run adds
+positive controls for the actual store failure and archival recovery.
+Parser/escape stress: 110000 cases passed under AddressSanitizer.
+Current GUI, legacy integrated plugin, foundation plugin and host syntax compile.
+MSVC /analyze found only the existing C28159 GetTickCount seed warning.
+GetTickCount supplies random polling jitter, not elapsed-time scheduling;
+scheduling uses steady_clock. No rollover scheduling defect demonstrated.
+Production build configuration check passed.
+14 vendor hash rows checked; only the documented OpenGL2 viewport/scissor patch
+differs from recorded upstream. No unrecorded vendor modifications found.
+
+Identity and preservation
+All 93 source-manifest entries still match the released 0.2.5 snapshot.
+Reviewed candidate binary SHA256:
+F27481A6CBD4EE2257E761790E0C8FBBA2AAAA4185ED250D409D49931F21CBB4
+Portable archive SHA256:
+3EA7F534E5C771AEAC9CEE9655E64F13A545EE5A296D6B2588EDC13E6427BCDB
+Source archive SHA256:
+983DF6DF9786904C9F41C416EA3750476185119B06BD5A149A6FBDADCE398F23
+Installed binary remains the observed 0.2.4:
+2A59F412460A1B7CD5944F118D59110A83D8D59797C581E5CF3AA4637D347968
+No production fix, new plugin build, installation, simulator launch, GitHub
+mutation or live network request was performed in this audit.
+Live service authentication, SI polling/CPDLC and actual cockpit receipt remain
+unverified; mocked host success does not establish those behaviors.
+
+Evidence
+<project>\Evidence\CodeRecheck-025
+FailureProbes.cpp; RunProbes.cmd; RunProbesConfirm.cmd;
+FailureProbes-Initial.txt; FailureProbes-Confirm.txt; synthetic fixture roots;
+existing regression logs; Native-hoppie.txt; Native-sayintentions.txt;
+Analysis/StaticAnalysis.txt; ParserStress.txt; syntax/foundation compile logs.

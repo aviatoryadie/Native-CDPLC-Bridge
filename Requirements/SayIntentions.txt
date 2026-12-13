@@ -1,0 +1,31 @@
+SayIntentions compatibility requirement - 28 October 2026
+
+User requirement: support SayIntentions.AI as well as Hoppie.
+Status: IMPLEMENTED in 0.2.3 Debug; OFFLINE VALIDATED. Live compatibility pending. Version 0.2.2 remains Hoppie-only.
+
+Acceptance requirements:
+- Explicit provider selection; separate Hoppie logon and SayIntentions ACARS
+  credentials. Never silently fall back or send a key to the wrong service.
+- Bidirectional telex and CPDLC; preserve packet contents and identities.
+- Isolate durable queues, inboxes and recovery state by provider. Stop the old
+  connection before switching; never replay its messages on the other network.
+- Diagnostics identify provider, endpoint, callsign and adapter/send/poll activity,
+  redact credentials, and distinguish server acceptance from aircraft receipt.
+- Preserve existing Hoppie settings and installed 0.2.2.
+- Aircraft must use the bridge interface. FlightFactor 777's built-in transport
+  is separate; this requirement does not imply interception or a network relay.
+
+Validation before claiming compatibility:
+Confirm current ACARS endpoint, authentication, response format and polling rules
+from primary integration material. SAPI is a distinct developer API, not assumed
+to be the ACARS transport. Mock-test provider routing, credential separation,
+settings migration and queue isolation. Validate live telex and CPDLC with a
+compatible aircraft before claiming live compatibility.
+
+Primary references:
+https://kb.sayintentions.ai/knowledgebase
+https://p2.sayintentions.ai/p2/docs/
+https://downloads.flightfactor.aero/products_info/FlightFactor777_200ER_300ER_F_changelog.html
+
+Implementation and Debug build completed; no installation or live service request,
+simulator launch or GitHub update was performed.

@@ -1,0 +1,100 @@
+NATIVE HOPPIE BRIDGE 0.2.12 RELEASE - WINDOWS x64 / X-PLANE 12
+
+Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
+client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 0.2.12
+Incoming-message chime: when a new ACARS/CPDLC message reaches the aircraft
+interface, the bridge plays a short two-tone chime through X-Plane's cockpit
+(interior) sound. Turn it off with "Chime on new message" in the bridge window
+if the aircraft already has its own bell. Default ON. The DataRef
+aoxbridge/message_alert counts new messages for aircraft or scripts.
+The chime setting is stored only when OFF, so older builds still read
+settings saved with the default.
+
+CHANGES IN 0.2.11
+Privacy: the binary no longer embeds the local build folder path, and packaging
+refuses untracked files, runtime data (BridgeData, logs, reports) and personal
+paths or e-mail addresses. Packages never contain settings, credentials,
+histories or logs.
+
+CHANGES IN 0.2.10
+First optimized Release build (/O2, static runtime); earlier packages were Debug.
+Retired the historical widget-based entrypoints and their test hosts. Added
+Build/RunAllTests.cmd to run the full offline suite for both providers.
+Bridge behavior is unchanged from 0.2.9.
+
+STATUS
+Offline validated using mocked HTTP/SDK and offscreen rendering only.
+0.2.9 was installed and received a live Hoppie reply through UniversalCDU.
+Live SayIntentions authentication, polling, CPDLC logon and cockpit receipt
+remain UNVERIFIED until the stable-release simulator checklist is completed.
+
+INSTALL WHEN AUTHORIZED
+Close X-Plane. Back up the installed plugin and BridgeData locally first.
+Extract into the X-Plane root, merging Resources. Binary path:
+Resources/plugins/NativeHoppieBridge/win_x64/NativeHoppieBridge.xpl
+The package does not install itself. Never copy test SDK/HTTP DLLs from Build.
+No Python, helper process, ImGui DLL or separate VC++ runtime is required.
+
+SETUP
+Open Plugins > Native Hoppie Bridge. Choose Service; enter the selected service's
+credential, then select Bridge ON. Hoppie uses your Hoppie logon code;
+SayIntentions.AI uses your SayIntentions ACARS key from its Pilot Portal.
+Credentials are separate and never used as each other's fallback.
+The last service and ON/OFF preference persist. Aircraft identity comes from
+the HoppieBridge interface or the X-Plane flight-ID fallback.
+Changing aircraft callsign preserves a draft bound to the new identity and sends it once after reconnection. Switching services stops the previous connection and clears transient drafts
+and displayed inbox fields. Durable messages remain in their original store.
+Finish or discard aircraft drafts before switching. Recovered sends are held;
+uncertain delivery is not silently retried. Runtime directories are created
+when needed: Hoppie uses BridgeData; SayIntentions uses BridgeData/SayIntentions.
+
+STORAGE AND DOWNGRADE
+Credentials and message state are plain-text/unencrypted portable files.
+HTTPS protects requests in transit. No user settings, credentials, histories or
+active sessions are included. Fresh installation defaults OFF.
+Old NHB_SETTINGS_1 settings load as Hoppie and migrate to NHB_SETTINGS_2. Invalid, unsupported or unreadable settings enter a non-writing recovery state. Close X-Plane and restore a known-good backup or deliberately rename the failed settings file before restarting. Automatic identity, menu and geometry changes do not replace it.
+0.2.2 cannot read migrated settings. For downgrade, close X-Plane and restore
+your own pre-upgrade settings backup. Preserve original histories.
+
+AIRCRAFT COMPATIBILITY
+Aircraft/clients must use the HoppieBridge DataRefs. This plugin does not
+intercept private aircraft HTTP connections or add CPDLC cockpit pages.
+FlightFactor 777 v2 has its own Hoppie/SayIntentions transport; changing this
+plugin's service does not redirect the 777's connection. Use one mailbox
+consumer per identity/network. This is a direct client for the selected
+service, not a Hoppie-to-SayIntentions cross-network relay.
+
+DIAGNOSTICS
+Export from the menu or Diagnostics panel to BridgeData/Reports.
+Reports identify selected provider and actual session provider/endpoint, callsign, adapter state, draft
+presence, ping/poll/message attempts and accepted-message counts. They omit
+credentials. Ping success does not prove an aircraft message was transmitted;
+server acceptance does not prove CDU receipt. Counters describe worker sessions;
+previous results retain their explicit session-provider label after a switch.
+
+ENDPOINTS
+Hoppie: https://www.hoppie.nl/acars/system/connect.html
+SayIntentions: https://acars.sayintentions.ai/acars/system/connect.html
+HTTPS POST: logon, from, to, type, packet. No redirect following.
+Uses the Hoppie-compatible ACARS route, not the distinct SayIntentions SAPI API.
+Live service acceptance and polling compatibility require controlled validation.
+
+VALIDATION
+5276 checks: core 175; runtime 1900; settings/restart 118; HTTP 51; UI 29;
+provider lifecycle/isolation 70; adapter 61; persistent 2494; portable state 26; audit regressions 9; settings recovery 60; packaging 8; failure recovery 25; scheduled recovery 27; actual-module Hoppie 111 and SayIntentions 112.
+All passed with mocked HTTP/SDK. Actual-module checks use the packaged binary,
+offscreen OpenGL, host selection, replies, editing, restart and redaction.
+The unchanged parser previously passed 110000 stress cases under AddressSanitizer in the 0.2.5 recheck. No simulator launch, live requests or installation occurred.
+
+VERIFY / BUILD
+Run Verify-Package.ps1 after extraction. CHECKSUMS.csv covers delivered files.
+BUILD_IDENTITY.json identifies the binary and source manifest. Matching source
+snapshot ZIP is alongside the candidate; BUILD_IDENTITY.json records the verified source commit when backed up to GitHub.
+Current entry: Source/PluginImGui.cpp. Build/BuildGuiCandidate.ps1 uses the central
+version, Visual Studio C++ and X-Plane SDK. Historical entry files are not the
+current build. Dear ImGui MIT license is included.
+
+PACKAGING
+Build/PackageCandidate.ps1 verifies both archives before finalization and refuses existing versioned outputs before writing. There is no unsafe resume mode. Keep completed candidates; use a new version for another build.

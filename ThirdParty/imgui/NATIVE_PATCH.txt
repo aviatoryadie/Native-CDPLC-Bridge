@@ -1,0 +1,4 @@
+Pinned upstream Dear ImGui v1.93.0. Core unmodified.
+OpenGL2 backend: adds NativeBridgeSetViewportOrigin and offsets only the setup viewport.
+The original viewport backup/restore code is unchanged. Upstream hashes are in SOURCE_HASHES.csv.
+The draw scissor also receives the viewport origin; backup/restore remains upstream.

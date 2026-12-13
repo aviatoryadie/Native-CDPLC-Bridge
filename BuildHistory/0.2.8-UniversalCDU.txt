@@ -1,0 +1,12 @@
+Native Hoppie Bridge0.2.8 - UniversalCDU CPDLC review candidate
+2026-10-29
+Adds backward-compatible ABI1 Capabilities query (telex1, CPDLC2 bits), validated
+CPDLC envelope submission and advertised capability. Legacy controller ownership,
+journal scoping, durable acknowledgments and no-replay behavior remain unchanged.
+Validation: client tests PASS including capability and malformed CPDLC rejection;
+UCDU paired fake transport logon/acceptance/clearance/WILCO PASS; native plugin
+mock SDK/HTTP GUI host111 checks PASS. LIVE_REQUESTS=0.
+Source branch codex/universalcdu-cpdlc-0.2.8. Local candidate only.
+INSTALLATION_PERFORMED=0; HOSTED_CERTIFICATION=NOT_EXECUTED.
+Publication before installation remains required by AGENTS.md. No credentials,
+private runtime logs or settings are included in the package.

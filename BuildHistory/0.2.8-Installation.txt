@@ -1,0 +1,11 @@
+Native Hoppie Bridge 0.2.8 - installation follow-up 2026-10-29
+Source tag: v0.2.8-universalcdu-preview
+Source commit: f15b26af5d40dcb30b6e242a7ac6b10b49c19c0f
+Binary SHA256: 638056a8140e557d7e414fceb6aabe2d1a277a408dbf513bbc15d64670351f8f
+Published matching source and prerelease verified before installation.
+Existing plugin folder backed up; only plugin binary replaced; settings preserved.
+INSTALLATION_PERFORMED=1
+XPLANE_PLUGIN_LOAD=PASS
+HOSTED_MESSAGING_CERTIFICATION=NOT_EXECUTED
+Desktop locked; interactive testing waiting for user unlock.
+No outgoing test message submitted by this installation workflow.

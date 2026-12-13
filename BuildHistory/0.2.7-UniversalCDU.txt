@@ -1,0 +1,29 @@
+Native Hoppie Bridge 0.2.7 - UniversalCDU client candidate
+
+Adds an optional exclusive client ABI alongside the legacy HoppieBridge interface.
+UniversalCDU supplies its own callsign and credential only on explicit CONNECT.
+Acquisition refuses while the legacy controller runs or has a pending draft.
+Legacy writes are disabled while the exclusive client is active; existing aircraft
+avionics are never changed. Release, aircraft change, disable and lease timeout
+stop the client. The bridge does not silently resume or retransmit client traffic.
+
+Receipts include a persistent journal scope, ID and cursor; acknowledgments must
+name the exact receipt. Requests have session-bound IDs and reject conflicting
+reuse. Queue acceptance is distinct from server delivery or ATC acknowledgment.
+Separate local account/callsign journals avoid sharing receipts across identities.
+Credentials are plain text at runtime and are excluded from this package/release.
+
+Client operations: probe, acquire, release, status, peek local receipt, acknowledge,
+submit telex, retrieve submission result. CPDLC receive is supported; operational
+CPDLC logon/response generation belongs to the client and is not certified here.
+The client lease is Hoppie-specific; the legacy provider selection remains intact.
+
+Validation: native client fake-transport tests passed; 61 legacy adapter checks,
+118 settings checks, and UniversalCDU's eight native suites passed, including
+combined fake-transport AOX request and telex/CPDLC inbox with one batched chime.
+No live Hoppie messages were sent by these tests. Simulator and live AOX validation
+remain pending. This is a prerelease test candidate, not operational certification.
+
+Install package: only Resources/plugins/NativeHoppieBridge/win_x64/NativeHoppieBridge.xpl
+plus documentation/licenses. Never install test XPLM_64.dll or WINHTTP.dll.
+Installation outcome at release creation: NOT INSTALLED; pending controlled test.

@@ -1,0 +1,14 @@
+Native Hoppie Bridge0.2.9 installation - 2026-10-30
+Installed in the local X-Plane 12 folder after normal UI shutdown and actual-host process guard.
+Installed binary SHA256 F0E088EE0C6378C0F8E78FCE41F8ADEF7CDE7ABE5ED74E08C703562001496EAE
+Source/tag/prerelease verified before install; full plugin backup retained privately.
+All preexisting BridgeData settings and message-journal file hashes unchanged.
+INSTALLATION_PERFORMED=1
+HOSTED_029_CERTIFICATION=NOT_EXECUTED
+
+Hosted0.2.9 verification after restart,30 October2026:
+Runtime version verified. UCDU0.4.3 connected as pilot; AOX220 identity refresh
+succeeded without dropping the lease. EATDSP weather reply received, displayed,
+read and durably acknowledged; user confirmed incoming chime. Physical display
+link reconnected via MobiFlight; connected state persisted through observations.
+No resend of the earlier approved request. No broad CPDLC/USB certification.

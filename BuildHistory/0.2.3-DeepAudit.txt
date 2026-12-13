@@ -1,0 +1,161 @@
+NATIVE CDPLC BRIDGE 0.2.3 DEBUG - DEEP AUDIT
+Date: 28 October 2026 (Europe/Berlin)
+Disposition: HOLD - NOT RECOMMENDED FOR INSTALLATION UNTIL FINDINGS ARE FIXED
+
+EXECUTIVE RESULT
+Four reproducible findings remain in the reviewed 0.2.3 candidate: two high
+priority lifecycle/data-preservation defects and two medium priority diagnostic/
+packaging defects. Existing test passes do not establish readiness to install.
+No production source, installed binary, existing ZIP or source snapshot was
+modified by this audit. No fixes or new plugin build are claimed.
+
+FINDINGS (ORDERED BY PRIORITY)
+
+F1 - HIGH: First aircraft message can be discarded on callsign transition.
+Source: Source/Controller.h:46-47; apply at line 27.
+Trigger: the bridge has connected using its automatic fallback identity. An
+aircraft writes a different send_callsign together with recipient/type/packet
+before the next controller tick. The identity change stops the old worker;
+tick then unconditionally clears the draft while stopping. The replacement
+connection becomes ready but the message never enters its outbound queue.
+Reproduced: fallback N772FF -> aircraft TST001, recipient EATDSP, telex
+REQUEST MDSD WX. Both connections became ready; outgoing matching-message
+count was zero instead of one. No live message was sent.
+Impact: silent loss of a legitimate first outbound message.
+Recommendation: distinguish provider/old-identity drafts from a draft explicitly
+bound to the replacement identity. Preserve the latter through handover and
+submit exactly once after the new identity is ready. Keep cross-provider
+clearing and stale-identity protections. Add actual-module regression coverage.
+This probe does not explain the earlier FF777 weather exchange: that aircraft
+was using its independent built-in transport in the observed session.
+
+F2 - HIGH: Unsupported/corrupt settings can be overwritten at startup.
+Source: Source/Controller.h:40-44 and apply at lines 23-28.
+Trigger: SettingsService reports an unsuccessful load and returns default
+settings. Controller still sets loaded_ true. Automatic aircraft identity then
+calls apply(), which schedules default settings over the original file.
+Reproduced with synthetic NHB_SETTINGS_99 settings. After startup and an
+identity update, original bytes were replaced rather than preserved.
+Impact: loss of recoverable settings/credentials, including future-schema
+settings opened with an incompatible version. Loader-only preservation tests
+do not cover this controller path. This is existing controller behaviour,
+not an effect of a live SayIntentions response.
+Recommendation: make load failure a non-writing recovery state. Suppress all
+automatic identity/geometry saves until an explicit recovery operation; preserve
+or back up the original file. Test malformed, unsupported, unreadable and
+locked files through the complete controller and compiled plugin.
+
+F3 - MEDIUM: Previous-provider transport results can be misattributed.
+Source: Source/Controller.h:16,35,47,57.
+Trigger: switch from a successful Hoppie connection to SayIntentions with an
+empty SI key. Old worker results are copied back into lastState_ on shutdown;
+no replacement worker starts to reset them. Diagnostic labels identify the
+new provider/endpoint but accepted counters and last transport result still
+belong to Hoppie, without an explicit session-provider label.
+Reproduced: old Hoppie acceptance remained in the selected SI report after
+worker shutdown. Connected was correctly false; no key fallback occurred.
+Impact: misleading evidence of what service accepted a request. README notes
+old results may remain, but the report itself does not identify their provider.
+Recommendation: show selected provider and last-session provider separately,
+or reset results on provider changes while preserving an explicitly labelled
+previous-session record. Do not count pings as accepted aircraft messages.
+
+F4 - MEDIUM: Packaging resume can overwrite proof before rejecting a package.
+Source: Build/Package023.ps1:11-18.
+Trigger: execute -Resume against an already packaged candidate after source
+changes. Source-checksum sidecar, staging identity and staging manifests are
+rewritten before the existing portable ZIP check aborts the operation.
+Reproduced in a fully isolated copy with one synthetic source comment:
+existing ZIP rejected = true; ZIP unchanged = true;
+source checksum sidecar preserved = false.
+Impact: adjacent source/identity evidence can stop matching the preserved
+package, even though the ZIP itself was protected from replacement.
+Recommendation: check all final outputs before any write, or produce all
+artifacts in a new temporary versioned directory and finalize only after
+verification. Resume must be limited to a verified incomplete build identity.
+The real candidate's sidecars and ZIPs are intact and match in this audit.
+
+VALIDATION COMPLETED
+All ten existing scripts were rerun on fresh synthetic fixtures:
+- Core: 175 checks passed.
+- Runtime/transport/persistence: 1900 checks passed.
+- Settings/restart: 118 checks passed.
+- Mocked HTTP: 51 checks passed.
+- ImGui UI: 29 checks passed.
+- Provider isolation/lifecycle: 70 checks passed.
+- Adapter: 61 checks passed.
+- Persistent busy-period/recovery: 2494 checks passed; two scheduled polls.
+- Portable state/corruption/archive recovery: 26 checks passed.
+- Production-runtime configuration: passed; test injection absent.
+
+Actual packaged plugin module retested with mock SDK/WinHTTP, offscreen OpenGL:
+Hoppie 87 checks passed; SayIntentions 88 checks passed. Hostname selection,
+replies, restart, input editing, diagnostics redaction and SDK thread checks
+passed. These checks are not real simulator or real service validation.
+
+Additional audit probes: six assertions, three failed (F1, F2, F3); positive
+baseline connection and empty-key shutdown assertions passed. The independent
+packaging probe reproduced F4. Failures are intentionally retained as evidence.
+
+AddressSanitizer parser stress: 110000 deterministic malformed-input and
+escape-roundtrip cases passed without a reported sanitizer error. Includes
+response/dictionary size-limit checks. This does not prove all runtime paths
+or thread interactions are free from defects.
+
+MSVC static analysis: compilation completed. Only C28159 warnings were emitted
+for GetTickCount in Worker.h:24, repeated across translation units. This value
+seeds random poll jitter; it is not the monotonic scheduling clock. No 49-day
+timeout/loop failure was demonstrated, so this is not counted as a finding.
+
+INTEGRITY / PACKAGE / BUILD
+- All 81 source-manifest entries match current reviewed files.
+- Portable and source ZIP SHA-256 values match DELIVERY_CHECKSUMS.csv.
+- Extracted package verifier passed for its six manifest-covered files.
+- NativeHoppieBridge.xpl is x64 (PE machine 0x8664).
+- Five required XPlugin exports present.
+- Dependencies: XPLM_64, OPENGL32, USER32, WINHTTP, SHELL32, KERNEL32.
+  No separate VC++ runtime or ImGui DLL dependency is listed.
+- Portable ZIP contains only build identity, checksum manifests, README,
+  verifier, ImGui licence and plugin. No mock DLLs, settings, message state,
+  credentials, histories or active sessions are packaged.
+- Code separates provider credentials and durable directories; empty SI key
+  did not use Hoppie credentials. Recovery and inbox-isolation tests passed.
+- HTTPS is enabled and redirect following disabled in the production transport.
+  Response/packet sizes and outstanding queues are bounded in the source.
+  Credentials remain unencrypted in local portable settings, as documented.
+
+Candidate binary SHA-256:
+B2F692FF2F0DF9D7B55EC94E7625F2E59EA5BD19CEA40D92259DF694CED2FB4C
+Portable ZIP SHA-256:
+2FAC92A439DD312E968E583083281FAA7ABBEE8A66389DF0EE84A7F88E773B09
+Source ZIP SHA-256:
+B8125CB15FD9FCD5E8DB3EC49D0CC8A948D31D56A714C2600041EE2F056A6045
+Installed 0.2.2 SHA-256 (unchanged):
+C1F4ABEC23F2AEFB684298766580461801CDE050A92EC239E772C1E302EBE0BF
+
+LIMITS / NEXT WORK
+No X-Plane launch, installation, live Hoppie/SayIntentions request or GitHub
+mutation was performed. Actual SayIntentions authentication, HTTP acceptance,
+polling behaviour, CPDLC station interaction, aircraft adapter adoption and
+cockpit receipt remain unverified. FF777 built-in networking is separate from
+this bridge; it is not intercepted by this implementation. Generic interface
+availability is not evidence of universal aircraft compatibility.
+Audit covers the supported PluginImGui entrypoint and its shared production
+modules. Historical entrypoint files are not the distributed runtime.
+Next development should correct F1-F4 in a new candidate, retain the failing
+probes as regressions, rerun offline gates and package checks, then proceed to
+controlled live validation only when authorized. Do not replace installed 0.2.2
+with this 0.2.3 candidate on the strength of its earlier test totals.
+
+EVIDENCE
+<project>\Evidence\DeepAudit-023
+AuditProbes.cpp / RunProbes.cmd / AuditProbes.txt
+PackageRerunProbe.json
+SuiteResults.csv and per-suite output files
+ParserStress.cpp / ParserStress.cmd / ParserStress.txt
+StaticAnalysis.cmd / StaticAnalysis.txt
+NativeHost-hoppie.txt / NativeHost-sayintentions.txt
+Integrity.json / PortableContents.txt
+All probe fixtures contain synthetic state only; no live credential was read
+or copied for the new probes. Production source and existing deliverables were
+preserved, so no audit fix is included in the reviewed source snapshot.

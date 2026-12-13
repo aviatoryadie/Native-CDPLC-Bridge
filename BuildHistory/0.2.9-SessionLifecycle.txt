@@ -1,0 +1,12 @@
+Native Hoppie Bridge 0.2.9 - UniversalCDU session lifecycle repair
+2026-10-30
+Restrict simulator-triggered client shutdown to actual user-aircraft load/unload.
+Unrelated scenery/other simulator notifications no longer drop the client lease.
+Join the client worker during plugin cleanup before unloading the native module.
+Validation: actual native module mock SDK/HTTP host121 checks PASS; client lease
+suite PASS (exclusivity, scoped acknowledgments, idempotent enqueue, stale leases).
+The added active-client unload test exposed a crash before the cleanup fix and
+passes after it. All development tests use mock HTTP; no development transmissions.
+Hosted0.2.8: one explicitly approved WX request accepted by bridge queue, then
+connection lost. Delivery/reply unknown; do not resend or replay recovered work.
+0.2.9 hosted verification pending; installation recorded separately.

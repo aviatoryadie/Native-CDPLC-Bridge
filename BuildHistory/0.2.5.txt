@@ -1,0 +1,63 @@
+Native Hoppie Bridge 0.2.5 - failure recovery fixes
+29 October 2026
+
+Result: all three findings from the 0.2.4 code recheck are corrected.
+New Windows x64 Debug static-runtime candidate; no installation or simulator launch.
+
+R1: OFF and invalid drafts
+Controller stops the worker before validating OFF settings. Invalid Hoppie and
+SayIntentions draft credentials fall back to the current valid values. If other
+draft settings are invalid, OFF uses the current valid settings. Neither active
+nor inactive credentials can reject stop intent.
+Tests cover both providers, invalid credentials and geometry, retained valid
+credentials, persisted OFF, and menu behavior. The actual compiled ImGui plugin
+is exercised through mocked SDK mouse/keyboard input with an invalid active
+credential followed by clicking the OFF checkbox, for both services.
+
+R2: Failed saves and diagnostic error isolation
+SettingsService records the failed save sequence separately from the successfully
+saved sequence. Controller permits resubmitting the identical snapshot after that
+save failed, without resubmitting every pending save. A successful save clears the
+failure. Diagnostic export maintains its own error field and never clears a
+settings load/save error. The UI and diagnostic metadata expose export errors
+separately. Initial failed-load recovery remains non-writing.
+Tests lock the settings file, clear a synthetic key, observe SAVE_FAILED, export
+while the failure remains unresolved, unlock, retry identical settings, and
+verify that the key is cleared in the file and saved view.
+
+R3: False Connected after durable-storage failure
+Worker clears linked when its store becomes unhealthy, a fatal commit fails,
+an exception occurs, or it exits. Controller masks connected status for an
+unready/finished/stopping worker and gives failure reasons precedence over linked.
+Tests connect a synthetic session, deny access to store.next, enqueue a message,
+and verify STORE_FLUSH_FAILED, connected false, and SDK communication ready zero.
+Uncertain-send holding behavior is preserved and covered by existing regressions.
+
+Validation: 5231 checks, all passed, /W4 /WX builds.
+Core 175; runtime 1900; settings/restart 118; mocked HTTP 51; ImGui UI 29;
+providers 70; adapters 61; persistent message engine 2494; portable store 26;
+earlier audit regressions 9; initial settings recovery 60; packaging guards 8;
+new failure recovery 25; actual compiled plugin Hoppie 102, SayIntentions 103.
+Production configuration/injection check passed.
+The unchanged parser's 110000 AddressSanitizer stress cases passed in the
+previous 0.2.4 recheck; that stress run is not included in the 5231 checks.
+
+Candidate binary SHA256:
+F27481A6CBD4EE2257E761790E0C8FBBA2AAAA4185ED250D409D49931F21CBB4
+Local folder:
+<project>\Build\Candidate-0.2.5
+Portable:
+NativeHoppieBridge-0.2.5-Debug-Portable.zip
+Matching source:
+NativeHoppieBridge-0.2.5-Source.zip
+Packaging verifies extracted payload and every matching source manifest entry.
+BUILD_IDENTITY.json records the verified source commit; DELIVERY_CHECKSUMS.csv
+records final archive hashes. Mock SDK/HTTP DLLs are excluded from both payloads.
+
+Limits: synthetic credentials, mocked HTTP/SDK and offscreen OpenGL only.
+No live service requests. Live SayIntentions authentication, polling, CPDLC logon,
+and cockpit receipt remain unverified. FlightFactor 777's own transport is not
+intercepted. No claim of universal aircraft compatibility or error-free software.
+Installed binary observed at validation remains 0.2.4, SHA256:
+2A59F412460A1B7CD5944F118D59110A83D8D59797C581E5CF3AA4637D347968
+0.2.2, 0.2.3 and 0.2.4 artifacts preserved.
