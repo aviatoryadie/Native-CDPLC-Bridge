@@ -46,6 +46,13 @@ int wmain(int argc,wchar_t** argv){unsigned checks=0;auto check=[&](bool ok,std:
   s.chime=false;check(saveSettings(chimeRoot,s));check(textFile(file).find("\nchime=0\n")!=std::string::npos);auto loaded=loadSettings(chimeRoot);check(loaded.ok&&!loaded.settings.chime&&loaded.settings==s);
   auto text=textFile(file);{std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<text.substr(0,text.find("chime=0"))<<"chime=2\n";}check(!loadSettings(chimeRoot).ok);
   {std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<text<<"extra=1\n";}check(!loadSettings(chimeRoot).ok);
+  {Settings o;o.chimeOutput=1;check(saveSettings(chimeRoot,o));check(textFile(file).find("\nchime_output=1\n")!=std::string::npos);auto l=loadSettings(chimeRoot);check(l.ok&&l.settings.chimeOutput==1&&l.settings.chime);
+   o.chime=false;o.chimeOutput=2;check(saveSettings(chimeRoot,o));l=loadSettings(chimeRoot);check(l.ok&&l.settings==o);o.chimeOutput=3;check(!saveSettings(chimeRoot,o));
+   auto t=textFile(file);{std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<t.substr(0,t.find("chime_output="))<<"chime_output=5\n";}check(!loadSettings(chimeRoot).ok);
+   Settings v;v.chimeVolume=175;check(saveSettings(chimeRoot,v));check(textFile(file).find("\nchime_volume=175\n")!=std::string::npos);l=loadSettings(chimeRoot);check(l.ok&&l.settings.chimeVolume==175);
+   v.chimeVolume=5;check(!saveSettings(chimeRoot,v));v.chimeVolume=201;check(!saveSettings(chimeRoot,v));v.chimeVolume=10;v.chimeOutput=2;v.chime=false;check(saveSettings(chimeRoot,v));l=loadSettings(chimeRoot);check(l.ok&&l.settings==v);
+   t=textFile(file);{std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<t.substr(0,t.find("chime_volume="))<<"chime_volume=999\n";}check(!loadSettings(chimeRoot).ok);
+   Settings d;check(saveSettings(chimeRoot,d));check(textFile(file).find("chime_output")==std::string::npos);check(textFile(file).find("chime_volume")==std::string::npos);}
   {std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<"NHB_SETTINGS_1\non=0\ncallsign=\ncode=X\nshow_code=1\nleft=100\ntop=650\nwidth=640\nheight=430\nchime=0\n";}check(!loadSettings(chimeRoot).ok);}
  std::cout<<"SETTINGS_RESTART_CHECKS="<<checks<<" PASS; PLAINTEXT_PORTABLE; ON_OFF_RESTART_AND_CLEAR_VERIFIED; LIVE_REQUESTS=0\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

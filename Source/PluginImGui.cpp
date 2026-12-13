@@ -10,6 +10,7 @@
 #include "XPLMMenus.h"
 #include "XPLMSound.h"
 #include <cmath>
+#include <map>
 #include <cstring>
 namespace {
 using namespace nativebridge;
@@ -20,13 +21,19 @@ struct Field {const char* name;std::string* text=nullptr;int* number=nullptr;boo
 // Incoming-message chime: a short synthesized two-tone, played on X-Plane's
 // interior bus so it follows the simulator's cockpit volume. Optional per settings.
 int messageAlerts=0;std::uint64_t lastArrivals=0;
-const std::vector<std::int16_t>& chimeSamples(){static const std::vector<std::int16_t> samples=[]{
- constexpr int rate=22050;std::vector<std::int16_t> out;const struct {double hz,seconds;} tones[]={{1318.5,0.32},{1046.5,0.55}};
+// One buffer per volume level, kept for the plugin's lifetime because X-Plane
+// plays from the buffer asynchronously. Volume is applied to the samples.
+const std::vector<std::int16_t>& chimeSamples(int volume){static std::map<int,std::vector<std::int16_t>> cache;volume=std::clamp(volume,10,200);auto& out=cache[volume];if(!out.empty())return out;
+ constexpr int rate=22050;const double gain=9000.0*volume/100.0;const struct {double hz,seconds;} tones[]={{1318.5,0.32},{1046.5,0.55}};
  for(auto tone:tones){const int n=int(rate*tone.seconds);for(int i=0;i<n;++i){const double t=double(i)/rate,attack=std::min(1.0,t/0.006),decay=std::exp(-t*5.5);
-  out.push_back(std::int16_t(9000.0*attack*decay*(std::sin(6.283185307179586*tone.hz*t)+0.25*std::sin(6.283185307179586*2*tone.hz*t))));}}
- return out;}();return samples;}
-void playChime(){auto& s=chimeSamples();XPLMPlayPCMOnBus(const_cast<std::int16_t*>(s.data()),std::uint32_t(s.size()*sizeof(std::int16_t)),FMOD_SOUND_FORMAT_PCM16,22050,1,0,xplm_AudioInterior,nullptr,nullptr);}
-void messageAlert(){if(!app)return;const auto arrivals=app->fields.arrivals;if(arrivals==lastArrivals)return;lastArrivals=arrivals;++messageAlerts;if(app->settings().chime)playChime();}
+  out.push_back(std::int16_t(std::clamp(gain*attack*decay*(std::sin(6.283185307179586*tone.hz*t)+0.25*std::sin(6.283185307179586*2*tone.hz*t)),-32767.0,32767.0)));}}
+ return out;}
+// Speaker = interior (cockpit) bus. Headset = the pilot radio bus ("Pilot's own speech"),
+// which the SDK places in the radio bank that uses a dedicated headset device when one is
+// selected, and which does not depend on COM radio selection.
+void playChime(int output,int volume){auto& s=chimeSamples(volume);auto play=[&](XPLMAudioBus bus){XPLMPlayPCMOnBus(const_cast<std::int16_t*>(s.data()),std::uint32_t(s.size()*sizeof(std::int16_t)),FMOD_SOUND_FORMAT_PCM16,22050,1,0,bus,nullptr,nullptr);};
+ if(output!=1)play(xplm_AudioInterior);if(output!=0)play(xplm_AudioRadioPilot);}
+void messageAlert(){if(!app)return;const auto arrivals=app->fields.arrivals;if(arrivals==lastArrivals)return;lastArrivals=arrivals;++messageAlerts;if(app->settings().chime)playChime(app->settings().chimeOutput,app->settings().chimeVolume);}
 XPLMMenuID menu=nullptr;int menuIndex=-1,toggleIndex=-1;bool loopRegistered=false;
 int readBytes(void* p,void* out,int offset,int count){auto& s=*static_cast<Field*>(p)->text;if(!out)return int(s.size());if(offset<0||count<0||size_t(offset)>=s.size())return 0;auto n=std::min(size_t(count),s.size()-size_t(offset));std::memcpy(out,s.data()+offset,n);return int(n);}
 void writeBytes(void* p,void* in,int offset,int count){try{
@@ -45,6 +52,7 @@ void render(){
  auto action=drawUi(ui);gui->textActive(ui.codeActive);
  if(client.active())return;
  if(action.apply){if(app->apply(ui.collect(app->settings()))){ui.codeDirty=false;}else ui.toast="Please check the selected service credential";}
+ if(action.testChime)playChime(ui.chimeOutput,ui.chimeVolume);
  if(action.exportDiagnostic){ui.toast=app->exportDiagnostic(IMGUI_VERSION)?"Saving diagnostic report":"Could not queue diagnostic report";}
  if(action.retry)app->retryLink();if(action.clearDraft)app->clearDraft();if(action.archiveId)app->archiveHeld(action.archiveId);
 }
