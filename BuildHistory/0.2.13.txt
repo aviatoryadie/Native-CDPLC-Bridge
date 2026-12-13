@@ -1,0 +1,33 @@
+Native Hoppie Bridge 0.2.13 - chime output and volume
+13 December 2026
+
+User requests: play the chime through headset, speaker or both; volume control.
+
+Changes
+- 'Chime options...' popup next to 'Chime on new message': Output (Cockpit
+  speaker = xplm_AudioInterior, default; Headset = xplm_AudioRadioPilot, the
+  SDK's radio bank that uses a dedicated headset device; or both), Volume
+  10-200% (default 100%, applied to the samples), and a Test chime button.
+  Main window layout unchanged from 0.2.12.
+- Settings keys chime_output and chime_volume are written only when not the
+  default, so default settings stay readable by older builds.
+- Diagnostics report chime output and volume.
+- portableDirectory tolerates ERROR_ALREADY_EXISTS; UniversalCDU acquire
+  failures report the underlying error.
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+RunAllTests.cmd with default fixture root: ALL_PASS (21/21, both GUI hosts).
+Plugin test plays one sound per message on each selected bus, none when OFF.
+Root cause of the intermittent SayIntentions GUI host failure found: with a
+long fixture path the UniversalCDU client journal path exceeds MAX_PATH
+(CLIENT_SCOPE_SAVE_FAILED). Reproduced deliberately; passes with shorter roots.
+Real-world exposure: X-Plane roots longer than ~105 characters. Open item for
+a later build (long-path prefix or shorter account folder).
+
+Candidate (built from 761be57, not installed)
+NativeHoppieBridge.xpl D27D90395A6A930C6498D2541350165690BC5ADB245B6B0A2A1B5B82D8214641
+Release-Portable.zip B4443CF1B0E4C82B2B2898E1069CF75C3B368611E8699C4A04F757763C60C8B9
+Source.zip 112B8F010194BCF0E46AC996908D510B8C064C8611139CD7DB8C4A59B431B2ED
+Packaging privacy guard passed.
+
+STATUS: NOT INSTALLED. Not simulator tested (headset routing needs a sim check).
