@@ -1,0 +1,20 @@
+Native Hoppie Bridge 1.0.0 - first stable release
+16 December 2026
+
+Changes
+- First stable release. The code is identical to 0.2.15, which, according to the
+  README, has been used live with Hoppie and SayIntentions in X-Plane 12,
+  including CPDLC logon, the message chime and the hidden key.
+- Only the version number (1.0.0) and the README changed.
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+RunAllTests.cmd: ALL_PASS 21/21; both GUI hosts pass.
+
+Candidate (built from 491d02c; main 0d38254 has the same tree)
+NativeHoppieBridge.xpl 86CEA2FB3701BD615D316B713EF5038D8BB6169A8E7524D8730FA543FC3EE359
+Release-Portable.zip 47A3552BBB28AE708681D6D3276E7E9E045FCAC3EDCD264DC81728E9A8A3F374
+Source.zip 78CFE5591D94CD3F5DD7424E79E82D69245E6355C8B90CDF0A7B7886E5FC7AC5
+Package self-verification passed (6 files, 109 source files).
+Packaging privacy guard passed.
+
+STATUS: Installed 2026-12-16 (see 1.0.0-Installation.txt). The 1.0.0 binary has not been simulator tested.
