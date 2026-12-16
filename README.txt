@@ -1,7 +1,12 @@
-NATIVE HOPPIE BRIDGE 0.2.15 RELEASE - WINDOWS x64 / X-PLANE 12
+NATIVE HOPPIE BRIDGE 1.0.0 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
 
 Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 1.0.0
+First stable release. Same code as 0.2.15, which passed live use with Hoppie
+and SayIntentions in X-Plane 12, including CPDLC logon, message chime and the
+hidden key.
 
 CHANGES IN 0.2.15
 The key is now always hidden when the bridge window opens, even if "Show code"
