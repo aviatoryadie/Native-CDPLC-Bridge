@@ -41,11 +41,11 @@ int wmain(int argc,wchar_t**argv){try{
  {auto real=base/L"real";makeDir(real);auto link=base/L"link";
   check(_wsystem((L"mklink /J \""+link.wstring()+L"\" \""+real.wstring()+L"\" >nul").c_str())==0,"create junction");
   auto linkAttrs=GetFileAttributesW(link.c_str());check(linkAttrs!=INVALID_FILE_ATTRIBUTES&&(linkAttrs&FILE_ATTRIBUTE_REPARSE_POINT),"junction fixture");
-  auto xp=link/L"X-Plane 12";makeDir(xp);exercise(xp/L"BridgeData"/L"UniversalClient","JUNCTION1");
+  auto xp=link/L"X-Plane 12";makeDir(xp);exercise(xp/L"BridgeData"/L"UniversalClient","JUNCT1");
   // A link inside the bridge's own data folder is still refused.
   auto owned=base/L"owned";makeDir(owned);auto target=base/L"elsewhere";makeDir(target);
   check(_wsystem((L"mklink /J \""+(owned/L"BridgeData").wstring()+L"\" \""+target.wstring()+L"\" >nul").c_str())==0,"create owned junction");
-  ClientSession refused;Request q;q.operation=Acquire;strcpy_s(q.callsign,"JUNCTION2");strcpy_s(q.credential,"SYNTHETIC_TEST_ONLY");
+  ClientSession refused;Request q;q.operation=Acquire;strcpy_s(q.callsign,"JUNCT2");strcpy_s(q.credential,"SYNTHETIC_TEST_ONLY");
   refused.handle(1,q,true,owned/L"BridgeData"/L"UniversalClient",[](const std::string&){return std::make_unique<Fake>();});check(q.code==Rejected&&!refused.active(),"link inside BridgeData refused");}
  std::cout<<"PASS client lease: exclusivity, scoped receipt ack, idempotent enqueue, stale-session rejection, long X-Plane path, X-Plane under junction, link in BridgeData refused; LIVE_REQUESTS=0\n";return 0;
  }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
