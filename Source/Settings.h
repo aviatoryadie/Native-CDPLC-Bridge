@@ -10,11 +10,11 @@ struct Settings {
  Provider provider=Provider::Hoppie;std::string sayIntentionsCode; const std::string& activeCode()const{return provider==Provider::SayIntentions?sayIntentionsCode:code;} bool operator==(const Settings&)const=default;
 };
 inline bool validCredential(const std::string& s){return s.size()<=256&&std::all_of(s.begin(),s.end(),[](unsigned char c){return c>32&&c<127;});}
-inline bool safeFile(const std::filesystem::path& file){auto a=GetFileAttributesW(file.c_str());return a==INVALID_FILE_ATTRIBUTES?GetLastError()==ERROR_FILE_NOT_FOUND:!(a&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT));}
+inline bool safeFile(const std::filesystem::path& file){auto a=GetFileAttributesW(longPath(file).c_str());return a==INVALID_FILE_ATTRIBUTES?GetLastError()==ERROR_FILE_NOT_FOUND:!(a&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT));}
 inline bool atomicText(const std::filesystem::path& directory,const std::wstring& name,const std::string& content,bool replace=true){
  if(content.size()>65536||!portableDirectory(directory,true))return false;auto target=directory/name,temp=directory/(name+L".next");if(!safeFile(target)||!safeFile(temp))return false;
- {Handle file(CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));DWORD n=0;if(file.h==INVALID_HANDLE_VALUE||!WriteFile(file.h,content.data(),DWORD(content.size()),&n,nullptr)||n!=content.size()||!FlushFileBuffers(file.h))return false;}
- return MoveFileExW(temp.c_str(),target.c_str(),(replace?MOVEFILE_REPLACE_EXISTING:0)|MOVEFILE_WRITE_THROUGH)!=FALSE;
+ {Handle file(CreateFileW(longPath(temp).c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));DWORD n=0;if(file.h==INVALID_HANDLE_VALUE||!WriteFile(file.h,content.data(),DWORD(content.size()),&n,nullptr)||n!=content.size()||!FlushFileBuffers(file.h))return false;}
+ return MoveFileExW(longPath(temp).c_str(),longPath(target).c_str(),(replace?MOVEFILE_REPLACE_EXISTING:0)|MOVEFILE_WRITE_THROUGH)!=FALSE;
 }
 inline bool validSettings(const Settings& s){return validProvider(s.provider)&&s.chimeOutput>=0&&s.chimeOutput<=2&&s.chimeVolume>=10&&s.chimeVolume<=200&&(s.callsign.empty()||token(s.callsign))&&validCredential(s.sayIntentionsCode)&&validCredential(s.code)&&s.width>=480&&s.width<=1600&&s.height>=360&&s.height<=1200&&s.left>=-32768&&s.left<=32768&&s.top>=-32768&&s.top<=32768;}
 inline bool saveSettings(const std::filesystem::path& root,const Settings& s){
@@ -25,7 +25,7 @@ inline bool saveSettings(const std::filesystem::path& root,const Settings& s){
 struct SettingsLoad {bool ok=false;Settings settings;std::string reason;};
 inline SettingsLoad loadSettings(const std::filesystem::path& root){
  if(!portableDirectory(root,true))return {false,{},"SETTINGS_DIRECTORY_UNWRITABLE"};auto file=root/L"BridgeSettings.ini";if(!safeFile(file))return {false,{},"SETTINGS_FILE_UNSAFE"};
- Handle handle(CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+ Handle handle(CreateFileW(longPath(file).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
  if(handle.h==INVALID_HANDLE_VALUE){if(GetLastError()==ERROR_FILE_NOT_FOUND)return {true,{},"DEFAULTS"};return {false,{},"SETTINGS_READ_FAILED"};}
  LARGE_INTEGER size{};if(!GetFileSizeEx(handle.h,&size)||size.QuadPart<1||size.QuadPart>4096)return {false,{},"SETTINGS_SIZE_INVALID"};
  std::string text(size_t(size.QuadPart),'\0');DWORD n=0;if(!ReadFile(handle.h,text.data(),DWORD(text.size()),&n,nullptr)||n!=text.size())return {false,{},"SETTINGS_READ_FAILED"};
