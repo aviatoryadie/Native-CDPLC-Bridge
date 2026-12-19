@@ -23,7 +23,7 @@ $inputs+=Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'Build') -File | Whe
 $inputs+=Get-Item -LiteralPath (Join-Path $ProjectRoot 'README.txt'),(Join-Path $ProjectRoot 'Verify-Package.ps1'),(Join-Path $ProjectRoot '.gitignore')
 # Privacy guard: ship only git-tracked source and refuse private runtime data or personal strings.
 $git=(Get-Command git -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-if(!$git){$vsGit=Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe';if(Test-Path -LiteralPath $vsGit){$git=$vsGit}}
+if(!$git){$vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe';if(Test-Path -LiteralPath $vswhere){$vsGit=& $vswhere -latest -prerelease -products * -find 'Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe' | Select-Object -First 1;if($vsGit -and (Test-Path -LiteralPath $vsGit)){$git=$vsGit}}}
 if(!$git){throw 'Privacy guard: git is required to restrict the source package to tracked files'}
 $tracked=@{};foreach($line in (& $git -C $ProjectRoot ls-files)){$tracked[$line]=$true};if($LASTEXITCODE -ne 0){throw 'Privacy guard: git ls-files failed'}
 $privateName='(?i)(^|/)(BridgeData|PrivateStore|Evidence|Staging|Reports|Extraction-[^/]*)(/|$)|\.(log|env|key|pem|pfx)$|(^|/)\.env'
@@ -46,10 +46,11 @@ foreach($needle in $needles){foreach($encoding in @([Text.Encoding]::ASCII,[Text
  if($binaryText.IndexOf($probe,[StringComparison]::OrdinalIgnoreCase) -ge 0){throw 'Privacy guard: binary embeds a local path or user name (rebuild with /PDBALTPATH)'}
 }}
 $work=Join-Path $candidate ('.package-work-'+[guid]::NewGuid().ToString('N'))
-$payload=Join-Path $work 'Portable'
-New-Item -ItemType Directory -Path (Join-Path $payload 'Resources\plugins\NativeHoppieBridge\win_x64'),(Join-Path $payload 'Licenses') -Force | Out-Null
+# Portable layout: one self-contained plugin folder, dropped into <X-Plane>\Resources\plugins.
+$payload=Join-Path $work 'NativeHoppieBridge'
+New-Item -ItemType Directory -Path (Join-Path $payload 'win_x64'),(Join-Path $payload 'Licenses') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $ProjectRoot 'README.txt'),(Join-Path $ProjectRoot 'Verify-Package.ps1') -Destination $payload
-Copy-Item -LiteralPath $binary -Destination (Join-Path $payload 'Resources\plugins\NativeHoppieBridge\win_x64\NativeHoppieBridge.xpl')
+Copy-Item -LiteralPath $binary -Destination (Join-Path $payload 'win_x64\NativeHoppieBridge.xpl')
 Copy-Item -LiteralPath (Join-Path $ProjectRoot 'ThirdParty\imgui\LICENSE.txt') -Destination (Join-Path $payload 'Licenses\Dear-ImGui-MIT.txt')
 $manifest=Join-Path $work 'SOURCE_CHECKSUMS.csv'
 $inputs | Sort-Object FullName | ForEach-Object {[pscustomobject]@{Path=$_.FullName.Substring($ProjectRoot.Length+1).Replace('\','/');SHA256=(Get-FileHash -LiteralPath $_.FullName).Hash}} | Export-Csv -LiteralPath $manifest -NoTypeInformation
@@ -61,13 +62,14 @@ $rows=@(Get-ChildItem -LiteralPath $payload -Recurse -File | Sort-Object FullNam
 $rows | Export-Csv -LiteralPath (Join-Path $payload 'CHECKSUMS.csv') -NoTypeInformation
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $portable=Join-Path $work $portableName
-[IO.Compression.ZipFile]::CreateFromDirectory($payload,$portable)
+[IO.Compression.ZipFile]::CreateFromDirectory($payload,$portable,[IO.Compression.CompressionLevel]::Optimal,$true)
 $source=Join-Path $work $sourceName
 $archive=[IO.Compression.ZipFile]::Open($source,[IO.Compression.ZipArchiveMode]::Create)
 try{foreach($file in $inputs){[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$file.FullName,$file.FullName.Substring($ProjectRoot.Length+1).Replace('\','/')) | Out-Null};[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$manifest,'SOURCE_CHECKSUMS.csv') | Out-Null}finally{$archive.Dispose()}
 $verify=Join-Path $work 'VerifiedPortable';[IO.Compression.ZipFile]::ExtractToDirectory($portable,$verify)
-& (Join-Path $verify 'Verify-Package.ps1')
-if((Get-FileHash -LiteralPath (Join-Path $verify 'Resources\plugins\NativeHoppieBridge\win_x64\NativeHoppieBridge.xpl')).Hash -ne $binaryHash){throw 'Extracted binary mismatch'}
+$topLevel=@(Get-ChildItem -LiteralPath $verify -Force);if($topLevel.Count -ne 1 -or $topLevel[0].Name -ne 'NativeHoppieBridge' -or !$topLevel[0].PSIsContainer){throw 'Portable package must contain only the NativeHoppieBridge plugin folder'}
+& (Join-Path $verify 'NativeHoppieBridge\Verify-Package.ps1')
+if((Get-FileHash -LiteralPath (Join-Path $verify 'NativeHoppieBridge\win_x64\NativeHoppieBridge.xpl')).Hash -ne $binaryHash){throw 'Extracted binary mismatch'}
 $sourceVerify=Join-Path $work 'VerifiedSource';[IO.Compression.ZipFile]::ExtractToDirectory($source,$sourceVerify)
 foreach($row in (Import-Csv -LiteralPath (Join-Path $sourceVerify 'SOURCE_CHECKSUMS.csv'))){if((Get-FileHash -LiteralPath (Join-Path $sourceVerify $row.Path)).Hash -ne $row.SHA256){throw "Source snapshot mismatch: $($row.Path)"}}
 $delivery=Join-Path $work 'DELIVERY_CHECKSUMS.csv'

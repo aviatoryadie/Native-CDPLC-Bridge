@@ -1,7 +1,14 @@
-NATIVE HOPPIE BRIDGE 1.0.1 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
+NATIVE HOPPIE BRIDGE 1.0.2 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
 
 Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 1.0.2
+Packaging and build portability. The download is now a single NativeHoppieBridge
+folder that goes into Resources/plugins, instead of files for the X-Plane root.
+README, licenses and checksums are inside that folder. The build scripts find
+Visual Studio (2022 or later, any edition) automatically and honour XPLANE_SDK
+everywhere. Plugin code is unchanged from 1.0.1.
 
 CHANGES IN 1.0.1
 Portability fixes. The bridge now works when X-Plane is installed in a deep
@@ -65,8 +72,12 @@ remain UNVERIFIED until the stable-release simulator checklist is completed.
 
 INSTALL WHEN AUTHORIZED
 Close X-Plane. Back up the installed plugin and BridgeData locally first.
-Extract into the X-Plane root, merging Resources. Binary path:
-Resources/plugins/NativeHoppieBridge/win_x64/NativeHoppieBridge.xpl
+Extract into Resources/plugins inside the X-Plane folder. The package is one
+self-contained NativeHoppieBridge folder; nothing goes into the X-Plane root.
+Binary path: Resources/plugins/NativeHoppieBridge/win_x64/NativeHoppieBridge.xpl
+Upgrading: let the new folder merge into the old one. BridgeData (settings,
+credentials, history) lives inside the plugin folder and is kept. Do not delete
+the old plugin folder first, or BridgeData is lost.
 The package does not install itself. Never copy test SDK/HTTP DLLs from Build.
 No Python, helper process, ImGui DLL or separate VC++ runtime is required.
 

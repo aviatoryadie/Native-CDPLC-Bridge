@@ -1,13 +1,12 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-call "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\VsDevCmd.bat" -arch=x64 >nul
+call "%~dp0VsEnv.cmd"
 if errorlevel 1 exit /b 1
 if "%~1"=="" exit /b 2
 set "CANDIDATE=Candidate-%~1"
 if exist "%CANDIDATE%\NativeHoppieBridge.xpl" exit /b 3
 if not exist "%CANDIDATE%\obj" mkdir "%CANDIDATE%\obj"
-if not defined XPLANE_SDK set "XPLANE_SDK=C:\XP12\XPSDK430\SDK"
 for %%s in (imgui imgui_draw imgui_tables imgui_widgets) do (
  cl /nologo /c /std:c++20 /EHsc /MT /W3 /O2 /Zi /DNDEBUG /DNOMINMAX /DIMGUI_DISABLE_WIN32_DEFAULT_IME_FUNCTIONS /DIMGUI_DISABLE_WIN32_DEFAULT_CLIPBOARD_FUNCTIONS /I"..\ThirdParty\imgui" ..\ThirdParty\imgui\%%s.cpp /Fo:"%CANDIDATE%\obj\%%s.obj" /Fd:"%CANDIDATE%\obj\ImGui.pdb"
  if errorlevel 1 exit /b 1
