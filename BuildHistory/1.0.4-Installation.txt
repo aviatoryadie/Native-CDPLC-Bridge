@@ -1,0 +1,15 @@
+Native Hoppie Bridge 1.0.4 installation - 2026-12-19
+Installed in the local X-Plane 12 plugins folder over 1.0.3. X-Plane was confirmed not running.
+Source: 8f2e8a33be57d668c822678b8e98e56283418e22 (PR 12, merged as 4693544).
+Installed binary SHA256 C24379A0DB3604C2FEA127EF5750625DCCDAD3B43F2219464E2CC1EE6A9B99C6
+Release-Portable.zip SHA256 25664C287775975EC63B37CE1FCC9F95A9DE893DB6FE23261B0F0E422032C59E
+Source.zip SHA256 5E7B3B309F66736B753324964A68527060A24510E2987EB4298131877AA0410F
+Only the packaged NativeHoppieBridge.xpl was copied; installed hash verified equal to the
+package. Previous binary was 1.0.3 (2CFDDA24...023345B3), found disabled by an add-on
+manager (renamed NativeHoppieBridge.xpl.xorg); that file was left in place and 1.0.4 was
+installed under the normal .xpl name, so the plugin is enabled again.
+Previous plugin folder (28 files) backed up and hash-verified as pre-1.0.4-20261219-175715.
+All 27 preexisting BridgeData files unchanged after install.
+Release status: stable; local release folder 1.0.4; GitHub Release from January 4, 2027.
+INSTALLATION_PERFORMED=1
+SIMULATOR_TEST=NOT_EXECUTED (1.0.4 binary not yet loaded in the simulator)
