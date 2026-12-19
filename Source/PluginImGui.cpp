@@ -3,6 +3,7 @@
 #include "HttpsTransport.h"
 #include "GuiBackend.h"
 #include "Ui.h"
+#include "AoxNetwork.h"
 #include "XPLMPlugin.h"
 #include "XPLMDataAccess.h"
 #include "XPLMUtilities.h"
@@ -34,6 +35,17 @@ const std::vector<std::int16_t>& chimeSamples(int volume){static std::map<int,st
 void playChime(int output,int volume){auto& s=chimeSamples(volume);auto play=[&](XPLMAudioBus bus){XPLMPlayPCMOnBus(const_cast<std::int16_t*>(s.data()),std::uint32_t(s.size()*sizeof(std::int16_t)),FMOD_SOUND_FORMAT_PCM16,22050,1,0,bus,nullptr,nullptr);};
  if(output!=1)play(xplm_AudioInterior);if(output!=0)play(xplm_AudioRadioPilot);}
 void messageAlert(){if(!app)return;const auto arrivals=app->fields.arrivals;if(arrivals==lastArrivals)return;lastArrivals=arrivals;++messageAlerts;if(app->settings().chime)playChime(app->settings().chimeOutput,app->settings().chimeVolume);}
+// Follow AOX: read the ACARS network AeroOpsX publishes and switch the Service to match.
+// AOX may load after the bridge, so a missing DataRef is looked up again every ~5 s.
+XPLMDataRef aoxRef=nullptr;int aoxLookup=25;bool aoxDetected=false;int aoxProfile=0;aox::Follower aoxFollower;
+void followAox(){
+ if(aoxRef&&!XPLMIsDataRefGood(aoxRef))aoxRef=nullptr;
+ if(!aoxRef&&++aoxLookup>=25){aoxLookup=0;auto ref=XPLMFindDataRef(aox::NetworkDataRef);if(ref&&(XPLMGetDataRefTypes(ref)&xplmType_Int))aoxRef=ref;}
+ aoxDetected=aoxRef!=nullptr;aoxProfile=aoxDetected?XPLMGetDatai(aoxRef):0;
+ if(aox::providerFor(aoxProfile))app->aoxNetwork(aox::networkName(aoxProfile));else app->aoxNetwork(aoxDetected?"no network selected":"");
+ auto settings=app->settings();
+ if(auto target=aoxFollower.want(settings.followAox,aoxDetected,aoxProfile,settings.provider,app->settingsWritable()&&!ui.codeDirty&&!ui.codeActive)){settings.provider=*target;if(!app->apply(settings))aoxFollower.failed();}
+}
 XPLMMenuID menu=nullptr;int menuIndex=-1,toggleIndex=-1;bool loopRegistered=false;
 int readBytes(void* p,void* out,int offset,int count){auto& s=*static_cast<Field*>(p)->text;if(!out)return int(s.size());if(offset<0||count<0||size_t(offset)>=s.size())return 0;auto n=std::min(size_t(count),s.size()-size_t(offset));std::memcpy(out,s.data()+offset,n);return int(n);}
 void writeBytes(void* p,void* in,int offset,int count){try{
@@ -48,7 +60,7 @@ void writeBytes(void* p,void* in,int offset,int count){try{
 int readInt(void* p){return *static_cast<Field*>(p)->number;}void writeInt(void* p,int n){if(client.active())return;*static_cast<Field*>(p)->number=n?1:0;}
 void saveDraft(){if(!app||!app->loaded()||!ui.initialized)return;if(ui.codeDirty&&app->apply(ui.collect(app->settings()))){ui.codeDirty=false;}}
 void render(){
- ui.settingsReady=!client.active()&&app->settingsWritable();if(ui.settingsReady)ui.sync(app->settings());ui.status=client.active()?"UniversalCDU client session - control from CDU":app->reason();ui.worker=client.active()?client.status():app->status();auto view=app->settingsView();ui.error=view.error;if(!view.diagnosticError.empty()){if(!ui.error.empty())ui.error+="; ";ui.error+=view.diagnosticError;}if(!app->actionError().empty()){if(!ui.error.empty())ui.error+="; ";ui.error+=app->actionError();}ui.exportPath=view.exportPath;ui.details=app->diagnostic(IMGUI_VERSION);ui.held=app->held();
+ ui.settingsReady=!client.active()&&app->settingsWritable();if(ui.settingsReady)ui.sync(app->settings());ui.status=client.active()?"UniversalCDU client session - control from CDU":app->reason();ui.worker=client.active()?client.status():app->status();auto view=app->settingsView();ui.error=view.error;if(!view.diagnosticError.empty()){if(!ui.error.empty())ui.error+="; ";ui.error+=view.diagnosticError;}if(!app->actionError().empty()){if(!ui.error.empty())ui.error+="; ";ui.error+=app->actionError();}ui.exportPath=view.exportPath;ui.details=app->diagnostic(IMGUI_VERSION);ui.held=app->held();ui.aoxDetected=aoxDetected;ui.aoxProfile=aoxProfile;
  auto action=drawUi(ui);gui->textActive(ui.codeActive);
  if(client.active())return;
  if(action.apply){if(app->apply(ui.collect(app->settings()))){ui.codeDirty=false;}else ui.toast="Please check the selected service credential";}
@@ -58,8 +70,8 @@ void render(){
 }
 void show(){if(!app)return;if(!gui){auto bounds=app->settings();gui=std::make_unique<GuiWindow>(bounds,render,[](int left,int top,int width,int height){if(!app||!app->loaded())return;auto settings=app->settings();settings.left=left;settings.top=top;settings.width=width;settings.height=height;app->apply(settings);});}else gui->show();}
 void menuHandler(void*,void* item){try{switch(reinterpret_cast<intptr_t>(item)){case 1:show();break;case 2:if(!client.active()&&app&&app->settingsWritable()){auto s=app->settings();s.on=!s.on;app->apply(s);}break;case 3:if(app)app->exportDiagnostic(IMGUI_VERSION);break;default:break;}}catch(...){bridgeStatus="Menu action failed";}}
-float pump(float,float,int,void*){try{client.tick();if(client.active()){bridgeStatus="UniversalCDU exclusive client";diagnostics="Client lease active; legacy writes disabled; "+client.status().reason;}if(app&&!client.active()){char flightId[9]{};auto ref=XPLMFindDataRef("sim/cockpit2/radios/actuators/flight_id");if(ref)XPLMGetDatab(ref,flightId,0,8);app->aircraftCallsign(flightId);app->tick();messageAlert();bridgeStatus=app->reason();diagnostics=app->diagnostic(IMGUI_VERSION);if(menu&&toggleIndex>=0)XPLMCheckMenuItem(menu,toggleIndex,app->settings().on?xplm_Menu_Checked:xplm_Menu_Unchecked);}if(gui){gui->poll();if(!XPLMGetWindowIsVisible(gui->nativeWindow())){saveDraft();ui.codeActive=false;}}}catch(...){bridgeStatus="Bridge processing error";if(app)app->suspended(true);}return 0.2f;}
-void cleanup(){client.shutdown();saveDraft();if(loopRegistered){XPLMUnregisterFlightLoopCallback(pump,nullptr);loopRegistered=false;}gui.reset();for(auto& f:fields)if(f.ref)XPLMUnregisterDataAccessor(f.ref);fields.clear();app.reset();if(menu){XPLMDestroyMenu(menu);menu=nullptr;}if(menuIndex>=0){XPLMRemoveMenuItem(XPLMFindPluginsMenu(),menuIndex);menuIndex=-1;}toggleIndex=-1;ui=UiModel{};messageAlerts=0;lastArrivals=0;}
+float pump(float,float,int,void*){try{client.tick();if(client.active()){bridgeStatus="UniversalCDU exclusive client";diagnostics="Client lease active; legacy writes disabled; "+client.status().reason;}if(app&&!client.active()){char flightId[9]{};auto ref=XPLMFindDataRef("sim/cockpit2/radios/actuators/flight_id");if(ref)XPLMGetDatab(ref,flightId,0,8);app->aircraftCallsign(flightId);app->tick();followAox();messageAlert();bridgeStatus=app->reason();diagnostics=app->diagnostic(IMGUI_VERSION);if(menu&&toggleIndex>=0)XPLMCheckMenuItem(menu,toggleIndex,app->settings().on?xplm_Menu_Checked:xplm_Menu_Unchecked);}if(gui){gui->poll();if(!XPLMGetWindowIsVisible(gui->nativeWindow())){saveDraft();ui.codeActive=false;}}}catch(...){bridgeStatus="Bridge processing error";if(app)app->suspended(true);}return 0.2f;}
+void cleanup(){client.shutdown();saveDraft();if(loopRegistered){XPLMUnregisterFlightLoopCallback(pump,nullptr);loopRegistered=false;}gui.reset();for(auto& f:fields)if(f.ref)XPLMUnregisterDataAccessor(f.ref);fields.clear();app.reset();if(menu){XPLMDestroyMenu(menu);menu=nullptr;}if(menuIndex>=0){XPLMRemoveMenuItem(XPLMFindPluginsMenu(),menuIndex);menuIndex=-1;}toggleIndex=-1;ui=UiModel{};messageAlerts=0;lastArrivals=0;aoxRef=nullptr;aoxLookup=25;aoxDetected=false;aoxProfile=0;aoxFollower=aox::Follower{};}
 void define(){auto& v=app->fields;fields={
  {"aoxbridge/version",&bridgeVersion},{"aoxbridge/status",&bridgeStatus},{"aoxbridge/transport",&transport},{"aoxbridge/aircraft_adapter",&compatibility},
  {"hoppiebridge/send_queue",&v.legacy,nullptr,true},

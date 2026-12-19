@@ -81,6 +81,17 @@ int wmain(int argc,wchar_t** argv){unsigned checks=0;auto check=[&](bool ok,std:
   auto until=std::chrono::steady_clock::now()+std::chrono::seconds(30);while(std::chrono::steady_clock::now()<until&&getInt(19)==0)runFrame();
   check(getInt(19)>=1);check(!stringField(14).empty());check(sounds()>=1&&sounds()==headsetSounds()&&sounds()==getInt(19));check(stringField(18).find("Chime output: Speaker and headset")!=std::string::npos);check(stringField(18).find("Chime volume: 150%")!=std::string::npos);check(stringField(18).find("New message alerts this session: ")!=std::string::npos);check(stringField(18).find("HOST_SYNTHETIC_NOT_REAL")==std::string::npos);
   stop();FreeLibrary(plugin);std::filesystem::remove_all(quietStore);check(saveSettings(data,settings));}
+ // Follow AOX: the Service follows AeroOpsX/acars/network_profile (all Hoppie networks map to
+ // Hoppie, 4 to SayIntentions); 0 or a missing DataRef keep the current choice; follow_aox=0 is manual.
+ {auto aoxNetwork=function<void(*)(int,int)>(sdk,"StubAoxNetwork");const Provider own=settings.provider,other=si?Provider::Hoppie:Provider::SayIntentions;const int otherProfile=si?2:4,ownProfile=si?4:1;
+  auto provider=[&]{auto s=loadSettings(data);return s.ok?s.settings.provider:Provider(-1);};auto diag=[&](const char* text){return stringField(18).find(text)!=std::string::npos;};
+  check(saveSettings(data,settings));reset(0,0);load();check(start(name,signature,description)==1);check(wait([&]{return stringField(1)=="OFF";}));check(diag("Follow AOX network: ON"));check(diag("AOX network: not detected"));check(provider()==own);
+  aoxNetwork(1,otherProfile);check(wait([&]{return provider()==other&&diag(si?"AOX network: Hoppie: IVAO":"AOX network: SayIntentions.AI");}));check(stringField(18).find(si?"Provider: Hoppie":"Provider: SayIntentions.AI")!=std::string::npos);
+  aoxNetwork(1,ownProfile);check(wait([&]{return provider()==own;}));
+  aoxNetwork(1,0);check(wait([&]{return diag("AOX network: no network selected");}));aoxNetwork(1,7);for(unsigned n=0;n<30;++n)runFrame();check(provider()==own);
+  aoxNetwork(0,0);check(wait([&]{return diag("AOX network: not detected");}));check(provider()==own);check(wrongThread()==0);stop();FreeLibrary(plugin);
+  auto manual=settings;manual.followAox=false;check(saveSettings(data,manual));reset(0,0);aoxNetwork(1,otherProfile);load();check(start(name,signature,description)==1);check(wait([&]{return diag("Follow AOX network: OFF");}));
+  for(unsigned n=0;n<60;++n)runFrame();check(provider()==own);check(!loadSettings(data).settings.followAox);stop();FreeLibrary(plugin);check(saveSettings(data,settings));}
  // Scheduled poll storage failures must reach actual DataRefs, even with no jobs.
  settings.on=true;check(saveSettings(data,settings));auto storeRoot=providerStore(data,settings.provider);
  {DurableStore store(storeRoot);auto id=store.enqueue("TEST123","DSP","telex","ARM_POLL");check(id&&store.begin(id)&&store.finish(id,Delivery::Accepted,"ok"));}

@@ -1,0 +1,42 @@
+Native Hoppie Bridge 1.0.3 - follow the AOX ACARS network
+19 December 2026
+
+Changes
+- New "Follow AOX network" checkbox beside the Service (on by default). While it
+  is on and AeroOpsX publishes a network, the bridge switches its Service to match
+  and the checkbox reads "Following AOX (<network>)"; the Service list is locked.
+  Unticking it is the manual override.
+- Contract: DataRef AeroOpsX/acars/network_profile, xplmType_Int, read-only,
+  owned by AOX. 0 none, 1 Hoppie VATSIM, 2 Hoppie IVAO, 3 Hoppie Independent,
+  4 SayIntentions.AI (AOX's own profile ids). 1-3 map to Hoppie, 4 to SayIntentions,
+  anything else is ignored. Defined in Source/AoxNetwork.h.
+- The bridge looks for the DataRef every ~5 s until found (AOX may load later),
+  checks it is an int and still valid each tick, and attempts one switch per AOX
+  selection (no retry loop if a save fails). No switch while a key is being edited.
+- Settings: optional follow_aox=0 line when unticked. Default writes nothing new.
+- Diagnostics: "Follow AOX network: ON/OFF" and "AOX network: <name> / no network
+  selected / not detected".
+- Window height unchanged (the checkbox shares the Service row).
+
+Dependency
+- AOX must publish AeroOpsX/acars/network_profile. AOX 2.2.259 does not yet; until
+  it does, the bridge shows "Follow AOX network" and behaves exactly like 1.0.2.
+
+Validation
+- Linux sanity run (cloud, not the Windows suite): UiTests 53 checks pass against
+  the real ImGui; the new Service-lock check fails if the lock is removed.
+  AoxNetwork contract/follower checks (20) pass with -Wall -Wextra -Werror.
+- New Windows checks added: SettingsTests (follow_aox round trip, all optional keys,
+  invalid values), UiTests (row layout, lock, override), GuiNativeHost (actual plugin
+  follows a mock AOX DataRef both ways, ignores 0/unknown/missing, manual override).
+- RunAllTests.cmd on Windows, on 2c6de0e: ALL_PASS 21/21, LIVE_REQUESTS=0. GUI hosts:
+  Hoppie 177 checks, SayIntentions 178 checks (mock AOX DataRef, not the real AOX).
+
+Candidate
+NativeHoppieBridge.xpl 2CFDDA24D8D26A9F359FE31EE9AE63DAE153DCC67C31DB77D1636E56023345B3
+Release-Portable.zip CC9B6E9930AF858F8C60D6D78154B2A87484BEF294C00029C4FDC57A4FEF39B2
+Source.zip 1D14D897C4543C64C5D57D363347720A71578B619B7F2EC0C49EB604CE8E2F3B
+Package source commit 2c6de0e88a6bc86a4a0e17577324745fee729f97, 116 source files.
+Packaging privacy guard passed, including the binary scan.
+
+STATUS: Installed 2026-12-19 (see 1.0.3-Installation.txt). Not yet simulator tested.

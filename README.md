@@ -18,6 +18,8 @@ Python, helper process, ImGui DLL or separate VC++ runtime is needed.
 ## Features
 
 - Direct HTTPS client for Hoppie or SayIntentions, chosen in the bridge window
+- Can follow the ACARS network selected in AeroOpsX (AOX) automatically, with a manual override
+  (reads the `AeroOpsX/acars/network_profile` DataRef; see [README.txt](README.txt))
 - Separate credentials and separate message stores per service
 - Durable inbox and drafts that survive restarts, with safe recovery of uncertain sends
 - Optional chime on new messages, plus the `aoxbridge/message_alert` DataRef
