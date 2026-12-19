@@ -1,7 +1,13 @@
-NATIVE HOPPIE BRIDGE 1.0.3 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
+NATIVE HOPPIE BRIDGE 1.0.4 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
 
 Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 1.0.4
+The bridge window always opens on a screen. If its saved position is off every
+monitor X-Plane uses (settings copied from another PC, or a monitor unplugged),
+it is moved onto the nearest screen, and shrunk if the screen is too small.
+A window whose title bar is still visible stays where you left it.
 
 CHANGES IN 1.0.3
 The Service can follow AeroOpsX (AOX). With "Follow AOX network" ticked (the

@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace nativebridge {
-inline constexpr char Version[]="1.0.3";
+inline constexpr char Version[]="1.0.4";
 inline std::string trim(std::string value){auto first=value.find_first_not_of(" \t\r\n"),last=value.find_last_not_of(" \t\r\n");return first==value.npos?"":value.substr(first,last-first+1);}
 inline std::string callsignToken(std::string value){value=trim(std::move(value));for(auto& c:value)if(c>='a'&&c<='z')c=char(c-'a'+'A');return value;}
 inline std::string typeToken(std::string value){value=trim(std::move(value));for(auto& c:value)if(c>='A'&&c<='Z')c=char(c-'A'+'a');return value;}

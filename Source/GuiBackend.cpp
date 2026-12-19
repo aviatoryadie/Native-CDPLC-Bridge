@@ -1,5 +1,6 @@
 #include "GuiBackend.h"
 #include "Ui.h"
+#include "WindowPlacement.h"
 #include "XPLMGraphics.h"
 #include "XPLMUtilities.h"
 #include "backends/imgui_impl_opengl2.h"
@@ -24,7 +25,10 @@ ImGuiKey translate(unsigned char v){switch(v){case XPLM_VK_BACK:return ImGuiKey_
 GuiWindow::GuiWindow(const Settings& bounds,std::function<void()> render,std::function<void(int,int,int,int)> geometry):render_(std::move(render)),geometry_(std::move(geometry)){
  context_=ImGui::CreateContext();if(!context_)throw std::runtime_error("IMGUI_CONTEXT_FAILED");ImGui::SetCurrentContext(context_);auto& io=ImGui::GetIO();io.IniFilename=nullptr;io.LogFilename=nullptr;io.BackendPlatformName="Native XPLM";ImFontConfig font;font.SizePixels=16;io.Fonts->AddFontDefault(&font);auto& platform=ImGui::GetPlatformIO();platform.Platform_GetClipboardTextFn=getClipboard;platform.Platform_SetClipboardTextFn=setClipboard;styleUi();
  if(!ImGui_ImplOpenGL2_Init()){ImGui::DestroyContext(context_);context_=nullptr;throw std::runtime_error("IMGUI_RENDERER_FAILED");}
- XPLMCreateWindow_t p{};p.structSize=sizeof(p);p.left=bounds.left;p.top=bounds.top;p.right=bounds.left+bounds.width;p.bottom=bounds.top-bounds.height;p.visible=1;p.drawWindowFunc=draw;p.handleMouseClickFunc=mouse;p.handleRightClickFunc=rightMouse;p.handleKeyFunc=key;p.handleCursorFunc=cursor;p.handleMouseWheelFunc=wheel;p.refcon=this;p.decorateAsFloatingWindow=xplm_WindowDecorationRoundRectangle;p.layer=xplm_WindowLayerFloatingWindows;
+ std::vector<ScreenRect> screens;XPLMGetAllMonitorBoundsGlobal([](int,int l,int t,int r,int b,void* ref){static_cast<std::vector<ScreenRect>*>(ref)->push_back({l,t,r,b});},&screens);
+ if(screens.empty()){ScreenRect desktop;XPLMGetScreenBoundsGlobal(&desktop.left,&desktop.top,&desktop.right,&desktop.bottom);screens.push_back(desktop);}
+ const auto placed=placeWindow({bounds.left,bounds.top,bounds.left+bounds.width,bounds.top-bounds.height},screens);
+ XPLMCreateWindow_t p{};p.structSize=sizeof(p);p.left=placed.left;p.top=placed.top;p.right=placed.right;p.bottom=placed.bottom;p.visible=1;p.drawWindowFunc=draw;p.handleMouseClickFunc=mouse;p.handleRightClickFunc=rightMouse;p.handleKeyFunc=key;p.handleCursorFunc=cursor;p.handleMouseWheelFunc=wheel;p.refcon=this;p.decorateAsFloatingWindow=xplm_WindowDecorationRoundRectangle;p.layer=xplm_WindowLayerFloatingWindows;
  window_=XPLMCreateWindowEx(&p);if(!window_){ImGui_ImplOpenGL2_Shutdown();ImGui::DestroyContext(context_);context_=nullptr;throw std::runtime_error("WINDOW_CREATE_FAILED");}XPLMSetWindowTitle(window_,"Native Hoppie Bridge");XPLMSetWindowResizingLimits(window_,480,360,1200,1000);lastFrame_=std::chrono::steady_clock::now();
 }
 GuiWindow::~GuiWindow(){if(!context_)return;releaseFocus();XPLMDestroyWindow(window_);ImGui::SetCurrentContext(context_);ImGui_ImplOpenGL2_Shutdown();ImGui::DestroyContext(context_);}
