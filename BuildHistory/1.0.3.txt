@@ -29,6 +29,14 @@ Validation
 - New Windows checks added: SettingsTests (follow_aox round trip, all optional keys,
   invalid values), UiTests (row layout, lock, override), GuiNativeHost (actual plugin
   follows a mock AOX DataRef both ways, ignores 0/unknown/missing, manual override).
-- RunAllTests.cmd on Windows: PENDING.
+- RunAllTests.cmd on Windows, on 2c6de0e: ALL_PASS 21/21, LIVE_REQUESTS=0. GUI hosts:
+  Hoppie 177 checks, SayIntentions 178 checks (mock AOX DataRef, not the real AOX).
 
-STATUS: Built and tested offline: PENDING. Not installed. Not simulator tested.
+Candidate
+NativeHoppieBridge.xpl 2CFDDA24D8D26A9F359FE31EE9AE63DAE153DCC67C31DB77D1636E56023345B3
+Release-Portable.zip CC9B6E9930AF858F8C60D6D78154B2A87484BEF294C00029C4FDC57A4FEF39B2
+Source.zip 1D14D897C4543C64C5D57D363347720A71578B619B7F2EC0C49EB604CE8E2F3B
+Package source commit 2c6de0e88a6bc86a4a0e17577324745fee729f97, 116 source files.
+Packaging privacy guard passed, including the binary scan.
+
+STATUS: Installed 2026-12-19 (see 1.0.3-Installation.txt). Not yet simulator tested.
