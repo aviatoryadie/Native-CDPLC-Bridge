@@ -1,4 +1,5 @@
 #include "../Source/Controller.h"
+#include "../Source/AoxNetwork.h"
 #include <fstream>
 #include <iostream>
 #include <source_location>
@@ -54,5 +55,23 @@ int wmain(int argc,wchar_t** argv){unsigned checks=0;auto check=[&](bool ok,std:
    t=textFile(file);{std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<t.substr(0,t.find("chime_volume="))<<"chime_volume=999\n";}check(!loadSettings(chimeRoot).ok);
    Settings d;check(saveSettings(chimeRoot,d));check(textFile(file).find("chime_output")==std::string::npos);check(textFile(file).find("chime_volume")==std::string::npos);}
   {std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<"NHB_SETTINGS_1\non=0\ncallsign=\ncode=X\nshow_code=1\nleft=100\ntop=650\nwidth=640\nheight=430\nchime=0\n";}check(!loadSettings(chimeRoot).ok);}
+ // Follow AOX network: default ON writes no key (so older builds can still read the file); OFF persists as follow_aox=0.
+ {auto followRoot=parent/L"follow-aox";std::filesystem::create_directories(followRoot);auto file=followRoot/L"BridgeSettings.ini";Settings s;s.code="SYNTHETIC";check(s.followAox);check(saveSettings(followRoot,s));check(textFile(file).find("follow_aox")==std::string::npos);check(loadSettings(followRoot).settings.followAox);
+  s.followAox=false;check(saveSettings(followRoot,s));check(textFile(file).find("\nfollow_aox=0\n")!=std::string::npos);auto l=loadSettings(followRoot);check(l.ok&&!l.settings.followAox&&l.settings==s);
+  // Every optional key at once still fits the settings format.
+  Settings all;all.code="SYNTHETIC";all.chime=false;all.chimeOutput=2;all.chimeVolume=150;all.followAox=false;all.provider=Provider::SayIntentions;all.sayIntentionsCode="SI_SYNTHETIC";check(saveSettings(followRoot,all));l=loadSettings(followRoot);check(l.ok&&l.settings==all);
+  auto text=textFile(file);{std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<text.substr(0,text.find("follow_aox="))<<"follow_aox=2\n";}check(!loadSettings(followRoot).ok);
+  {std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<text<<"extra=1\n";}check(!loadSettings(followRoot).ok);
+  {std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<text.substr(0,text.find("follow_aox="))<<"follow_aox=1\n";}l=loadSettings(followRoot);check(l.ok&&l.settings.followAox);
+  {std::ofstream f(file,std::ios::binary|std::ios::trunc);f<<"NHB_SETTINGS_1\non=0\ncallsign=\ncode=X\nshow_code=1\nleft=100\ntop=650\nwidth=640\nheight=430\nfollow_aox=0\n";}check(!loadSettings(followRoot).ok);}
+ // AOX network contract: profiles 1-3 are Hoppie networks, 4 is SayIntentions, anything else is ignored.
+ {check(!aox::providerFor(0)&&!aox::providerFor(5)&&!aox::providerFor(-1));for(int p=1;p<=3;++p)check(aox::providerFor(p)==Provider::Hoppie);check(aox::providerFor(4)==Provider::SayIntentions);
+  check(std::string(aox::networkName(1))=="Hoppie: VATSIM"&&std::string(aox::networkName(4))=="SayIntentions.AI"&&std::string(aox::networkName(0)).empty());
+  check(aox::following(true,true,2)&&!aox::following(false,true,2)&&!aox::following(true,false,2)&&!aox::following(true,true,0));
+  aox::Follower f;check(!f.want(true,false,4,Provider::Hoppie,true));check(!f.want(false,true,4,Provider::Hoppie,true));check(!f.want(true,true,0,Provider::Hoppie,true));
+  check(!f.want(true,true,4,Provider::Hoppie,false));check(f.want(true,true,4,Provider::Hoppie,true)==Provider::SayIntentions);check(!f.want(true,true,4,Provider::SayIntentions,true));
+  check(f.want(true,true,1,Provider::SayIntentions,true)==Provider::Hoppie);f.failed();check(!f.want(true,true,1,Provider::SayIntentions,true));check(f.want(true,true,2,Provider::SayIntentions,true)==Provider::Hoppie);
+  f.failed();check(!f.want(true,true,2,Provider::SayIntentions,true));check(!f.want(false,true,2,Provider::SayIntentions,true));check(f.want(true,true,2,Provider::SayIntentions,true)==Provider::Hoppie);
+  check(!f.want(true,true,3,Provider::Hoppie,true));}
  std::cout<<"SETTINGS_RESTART_CHECKS="<<checks<<" PASS; PLAINTEXT_PORTABLE; ON_OFF_RESTART_AND_CLEAR_VERIFIED; LIVE_REQUESTS=0\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

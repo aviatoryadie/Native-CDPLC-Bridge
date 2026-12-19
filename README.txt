@@ -1,7 +1,21 @@
-NATIVE HOPPIE BRIDGE 1.0.2 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
+NATIVE HOPPIE BRIDGE 1.0.3 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
 
 Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 1.0.3
+The Service can follow AeroOpsX (AOX). With "Follow AOX network" ticked (the
+default), the bridge switches between Hoppie and SayIntentions.AI to match the
+ACARS network selected in AOX, and shows "Following AOX (network)" next to the
+Service while it does. All AOX Hoppie networks (VATSIM, IVAO, Independent) use
+the Hoppie service. Untick it to choose the service yourself. Without AOX, or
+before an AOX network is selected, nothing changes.
+Needs an AOX build that publishes the DataRef AeroOpsX/acars/network_profile
+(int, read-only: 0 none, 1 Hoppie VATSIM, 2 Hoppie IVAO, 3 Hoppie Independent,
+4 SayIntentions.AI). Older AOX builds are simply not detected.
+Switching service drops an unsent outbound draft, as a manual switch does.
+Settings: unticking writes follow_aox=0 to BridgeSettings.ini. Builds before
+1.0.3 cannot read that line, so tick it again before going back to an older build.
 
 CHANGES IN 1.0.2
 Packaging and build portability. The download is now a single NativeHoppieBridge

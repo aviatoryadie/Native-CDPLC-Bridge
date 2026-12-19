@@ -15,7 +15,12 @@ static std::string pluginPath;static DWORD sdkThread=0;static int wrongThread=0;
 static void threadCheck(){if(sdkThread&&GetCurrentThreadId()!=sdkThread)++wrongThread;}
 struct Window {XPLMCreateWindow_t params{};bool alive=false;std::string title;};static Window window;static XPLMWindowID focus=nullptr;
 static std::string flightId="TEST123";static int flightRef=0;
-XPLM_API XPLMDataRef XPLMFindDataRef(const char* name){threadCheck();if(std::string(name)=="sim/cockpit2/radios/actuators/flight_id")return &flightRef;return collision?reinterpret_cast<XPLMDataRef>(1):nullptr;}
+// Synthetic AeroOpsX network DataRef (AeroOpsX/acars/network_profile); absent unless a test publishes it.
+static int aoxPresent=0,aoxProfile=0,aoxRef=0;
+XPLM_API XPLMDataRef XPLMFindDataRef(const char* name){threadCheck();if(std::string(name)=="sim/cockpit2/radios/actuators/flight_id")return &flightRef;if(aoxPresent&&std::string(name)=="AeroOpsX/acars/network_profile")return &aoxRef;return collision?reinterpret_cast<XPLMDataRef>(1):nullptr;}
+XPLM_API int XPLMIsDataRefGood(XPLMDataRef ref){threadCheck();return ref==&flightRef||(ref==&aoxRef&&aoxPresent);}
+XPLM_API XPLMDataTypeID XPLMGetDataRefTypes(XPLMDataRef ref){threadCheck();return ref==&aoxRef?xplmType_Int:ref==&flightRef?xplmType_Data:xplmType_Unknown;}
+XPLM_API int XPLMGetDatai(XPLMDataRef ref){threadCheck();return ref==&aoxRef&&aoxPresent?aoxProfile:0;}
 XPLM_API int XPLMGetDatab(XPLMDataRef,void* out,int offset,int count){threadCheck();if(!out)return int(flightId.size());if(offset<0||count<0||size_t(offset)>=flightId.size())return 0;auto n=std::min(size_t(count),flightId.size()-size_t(offset));std::memcpy(out,flightId.data()+offset,n);return int(n);}
 XPLM_API XPLMDataRef XPLMRegisterDataAccessor(const char*,XPLMDataTypeID,int,XPLMGetDatai_f ri,XPLMSetDatai_f wi,XPLMGetDataf_f,XPLMSetDataf_f,XPLMGetDatad_f,XPLMSetDatad_f,XPLMGetDatavi_f,XPLMSetDatavi_f,XPLMGetDatavf_f,XPLMSetDatavf_f,XPLMGetDatab_f read,XPLMSetDatab_f write,void* context,void*){threadCheck();if(++attempt==failAt)return nullptr;for(auto& e:entries)if(!e.used){e={true,read,write,ri,wi,context};return &e;}return nullptr;}
 XPLM_API void XPLMUnregisterDataAccessor(XPLMDataRef ref){threadCheck();static_cast<Entry*>(ref)->used=false;}
@@ -45,7 +50,8 @@ XPLM_API FMOD_CHANNEL* XPLMPlayPCMOnBus(void* buffer,uint32_t size,FMOD_SOUND_FO
 extern "C" __declspec(dllexport) int StubSounds(){return sounds;}
 extern "C" __declspec(dllexport) int StubHeadsetSounds(){return headsetSounds;}
 extern "C" __declspec(dllexport) unsigned StubSoundBytes(){return soundBytes;}
-extern "C" __declspec(dllexport) void StubReset(int c,int f){sounds=0;headsetSounds=0;soundBytes=0;sdkThread=GetCurrentThreadId();collision=c;failAt=f;attempt=0;wrongThread=0;}
+extern "C" __declspec(dllexport) void StubReset(int c,int f){sounds=0;headsetSounds=0;soundBytes=0;sdkThread=GetCurrentThreadId();collision=c;failAt=f;attempt=0;wrongThread=0;aoxPresent=0;aoxProfile=0;}
+extern "C" __declspec(dllexport) void StubAoxNetwork(int present,int profile){aoxPresent=present;aoxProfile=profile;}
 extern "C" __declspec(dllexport) void StubRoot(const char* p){pluginPath=p;}
 extern "C" __declspec(dllexport) int StubCount(){int count=0;for(auto& e:entries)if(e.used)++count;return count;}
 extern "C" __declspec(dllexport) int StubWrongThread(){return wrongThread;}

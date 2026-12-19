@@ -1,4 +1,5 @@
 #include "../Source/Ui.h"
+#include <cmath>
 #include <iostream>
 #include <source_location>
 using namespace nativebridge;
@@ -37,6 +38,17 @@ int main(){unsigned checks=0;auto check=[&](bool ok,std::source_location l=std::
   auto v=model.layout.chimeVolume;check(v.max.x>v.min.x);float y=(v.min.y+v.max.y)/2;
   io.AddMousePosEvent(v.min.x+4,y);synced();io.AddMouseButtonEvent(0,true);synced();for(int i=1;i<=8;++i){io.AddMousePosEvent(v.min.x+4+(v.max.x-v.min.x-8)*i/8.0f,y);synced();}
   check(model.chimeVolume>150);io.AddMouseButtonEvent(0,false);synced();synced();check(applied);check(saved.chimeVolume>150);check(model.chimeVolume==saved.chimeVolume);check(!model.volumeActive);}
+ // Follow AOX: the checkbox shares the Service row (the window keeps its height), shows the AOX
+ // network while following, locks the Service choice, and unchecking it is the manual override.
+ {Settings saved;saved.code="SYNTHETIC_ABC";model=UiModel{};model.sync(saved);model.settingsReady=true;model.status="OFF";check(model.followAox);
+  auto synced=[&]{model.sync(saved);auto r=frame();if(r.apply)saved=model.collect(saved);return r;};
+  io.AddMousePosEvent(600,12);frame();io.AddMouseButtonEvent(0,true);frame();io.AddMouseButtonEvent(0,false);frame(); // close the chime popup left open above
+  model.aoxDetected=false;synced();synced();check(model.layout.followAox.max.x>model.layout.followAox.min.x);check(std::abs(model.layout.followAox.min.y-model.layout.service.min.y)<2);check(model.layout.diagnostics.max.y<=io.DisplaySize.y);
+  model.aoxDetected=true;model.aoxProfile=4;saved.provider=Provider::SayIntentions;synced();synced();check(model.layout.diagnostics.max.y<=io.DisplaySize.y);check(model.layout.followAox.max.x<=io.DisplaySize.x);
+  auto c=model.layout.service.center();io.AddMousePosEvent(c.x-40,c.y);synced();io.AddMouseButtonEvent(0,true);synced();io.AddMouseButtonEvent(0,false);synced();
+  synced();io.AddMousePosEvent(c.x-40,model.layout.service.max.y+28);synced();io.AddMouseButtonEvent(0,true);synced();io.AddMouseButtonEvent(0,false);synced();synced();check(model.provider==Provider::SayIntentions);check(saved.provider==Provider::SayIntentions);
+    auto f=model.layout.followAox.center();io.AddMousePosEvent(f.x,f.y);io.AddMouseButtonEvent(0,true);synced();io.AddMouseButtonEvent(0,false);synced();synced();check(!model.followAox);check(!saved.followAox);
+  auto t=click(model.layout.followAox);check(t.apply&&model.followAox);}
  ImGui::DestroyContext(context);
  std::cout<<"IMGUI_UI_CHECKS="<<checks<<" PASS; COPY_PASTE_CLEAR_CTRL_SHORTCUTS_AND_INPUT; REAL_CLIPBOARD_NOT_ACCESSED\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
