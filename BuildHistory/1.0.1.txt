@@ -1,0 +1,26 @@
+Native Hoppie Bridge 1.0.1 - runtime portability fixes
+19 December 2026
+
+Changes
+- All Win32 file access uses the \\?\ long-path prefix, so BridgeData and the
+  UniversalCDU journal work when the X-Plane folder is deep (past MAX_PATH).
+  Fixes the known CLIENT_SCOPE_SAVE_FAILED with long X-Plane roots.
+- UniversalCDU account folders: only BridgeData and below are created and
+  checked for links; X-Plane's own parent folders may be junctions or links.
+- The plugin path reported by X-Plane is normalized before use.
+- No change to settings, store formats or message handling.
+
+Validation (offline, mock HTTP/SDK, LIVE_REQUESTS=0)
+RunAllTests.cmd on ad894a3: ALL_PASS 20/20; both GUI hosts pass.
+New checks: client lease on a root past MAX_PATH, under a junction, and refusal
+of a junction inside BridgeData; durable store past MAX_PATH; path normalization.
+PortableStoreTests 49 checks pass.
+
+Candidate (binary built from 0b29aba; later commits changed tests only)
+NativeHoppieBridge.xpl 77C50854BA94392568558D0BAF25AEE24339C5206FB309517A8512882E40C45E
+Release-Portable.zip 75F5D1A98AC11660DA8E623FFA74F1618E6A5431C6D0F1E10DCAF089EFE35691
+Source.zip 91E60AA58DC645F5B4F843C2F7C780521668C471310D901D673A3D4ABF9D3DAE
+Package source commit ad894a3901f033d7c46fb5f039c2d87b04e5f269, 111 source files.
+Packaging privacy guard passed, including the binary scan.
+
+STATUS: Installed 2026-12-19 (see 1.0.1-Installation.txt). Not yet simulator tested.
