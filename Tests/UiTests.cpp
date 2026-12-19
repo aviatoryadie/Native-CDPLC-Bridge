@@ -1,4 +1,5 @@
 #include "../Source/Ui.h"
+#include "../Source/WindowPlacement.h"
 #include <cmath>
 #include <iostream>
 #include <source_location>
@@ -49,6 +50,16 @@ int main(){unsigned checks=0;auto check=[&](bool ok,std::source_location l=std::
   synced();io.AddMousePosEvent(c.x-40,model.layout.service.max.y+28);synced();io.AddMouseButtonEvent(0,true);synced();io.AddMouseButtonEvent(0,false);synced();synced();check(model.provider==Provider::SayIntentions);check(saved.provider==Provider::SayIntentions);
     auto f=model.layout.followAox.center();io.AddMousePosEvent(f.x,f.y);io.AddMouseButtonEvent(0,true);synced();io.AddMouseButtonEvent(0,false);synced();synced();check(!model.followAox);check(!saved.followAox);
   auto t=click(model.layout.followAox);check(t.apply&&model.followAox);}
+ // Window placement: saved geometry from another PC's monitor layout is brought back on-screen.
+ {const std::vector<ScreenRect> one{{0,1080,1920,0}},two{{0,1080,1920,0},{1920,1080,3840,0}};const ScreenRect normal{100,650,740,220};
+  check(placeWindow(normal,one)==normal);
+  check(placeWindow({2500,650,3140,220},two)==ScreenRect{2500,650,3140,220});
+  check(placeWindow({2500,650,3140,220},one)==ScreenRect{1280,650,1920,220});
+  check(placeWindow({-5000,4000,-4360,3570},one)==ScreenRect{0,1080,640,650});
+  check(placeWindow({100,1300,740,870},one)==ScreenRect{100,1080,740,650});
+  check(placeWindow({1850,650,2490,220},one)==ScreenRect{1280,650,1920,220});
+  check(placeWindow({0,2000,3000,0},{{0,768,1024,0}})==ScreenRect{0,768,1024,0});
+  check(placeWindow(normal,{})==normal);check(placeWindow(normal,{{0,0,0,0}})==normal);}
  ImGui::DestroyContext(context);
  std::cout<<"IMGUI_UI_CHECKS="<<checks<<" PASS; COPY_PASTE_CLEAR_CTRL_SHORTCUTS_AND_INPUT; REAL_CLIPBOARD_NOT_ACCESSED\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

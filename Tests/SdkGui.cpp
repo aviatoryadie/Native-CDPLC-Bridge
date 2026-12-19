@@ -6,6 +6,7 @@
 #include "XPLMDisplay.h"
 #include "XPLMGraphics.h"
 #include "XPLMSound.h"
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <string>
@@ -37,6 +38,9 @@ XPLM_API void XPLMRemoveMenuItem(XPLMMenuID,int){threadCheck();}
 XPLM_API void XPLMCheckMenuItem(XPLMMenuID,int,XPLMMenuCheck){threadCheck();}
 XPLM_API XPLMWindowID XPLMCreateWindowEx(XPLMCreateWindow_t* p){threadCheck();window.params=*p;window.alive=true;return &window;}
 XPLM_API void XPLMDestroyWindow(XPLMWindowID){threadCheck();window.alive=false;focus=nullptr;}
+static int monitorCount=1;
+XPLM_API void XPLMGetAllMonitorBoundsGlobal(XPLMReceiveMonitorBoundsGlobal_f f,void* ref){threadCheck();for(int i=0;i<monitorCount;++i)f(i,i*1920,1080,(i+1)*1920,0,ref);}
+XPLM_API void XPLMGetScreenBoundsGlobal(int* left,int* top,int* right,int* bottom){threadCheck();if(left)*left=0;if(top)*top=1080;if(right)*right=1920*std::max(1,monitorCount);if(bottom)*bottom=0;}
 XPLM_API void XPLMGetWindowGeometry(XPLMWindowID,int* left,int* top,int* right,int* bottom){threadCheck();if(left)*left=window.params.left;if(top)*top=window.params.top;if(right)*right=window.params.right;if(bottom)*bottom=window.params.bottom;}
 XPLM_API void XPLMSetWindowIsVisible(XPLMWindowID,int value){threadCheck();window.params.visible=value;}
 XPLM_API int XPLMGetWindowIsVisible(XPLMWindowID){threadCheck();return window.alive&&window.params.visible;}
@@ -64,4 +68,6 @@ extern "C" __declspec(dllexport) void StubMenu(int item){if(menuHandler)menuHand
 extern "C" __declspec(dllexport) void StubDraw(){if(window.alive&&window.params.visible)window.params.drawWindowFunc(&window,window.params.refcon);}
 extern "C" __declspec(dllexport) void StubMouse(int x,int y,int down){if(window.alive)window.params.handleMouseClickFunc(&window,window.params.left+x,window.params.top-y,down?xplm_MouseDown:xplm_MouseUp,window.params.refcon);}
 extern "C" __declspec(dllexport) void StubKey(char c,int flags,char vk){if(window.alive)window.params.handleKeyFunc(&window,c,flags,vk,window.params.refcon,0);}
+extern "C" __declspec(dllexport) void StubWindowRect(int* r){r[0]=window.params.left;r[1]=window.params.top;r[2]=window.params.right;r[3]=window.params.bottom;}
+extern "C" __declspec(dllexport) void StubMonitors(int count){monitorCount=count;}
 extern "C" __declspec(dllexport) void StubHide(){window.params.visible=0;}
