@@ -30,11 +30,13 @@ class ClientSession {
   if(hash)CryptDestroyHash(hash);CryptReleaseContext(provider,0);if(!ok)throw std::runtime_error("ACCOUNT_NAMESPACE_FAILED");
   std::string id;for(auto b:bytes){id+="0123456789abcdef"[b>>4];id+="0123456789abcdef"[b&15];}
   // This local account namespace is never published in logs or the client ABI.
-  auto account=root/id/callsign; auto part=account.root_path(); for(const auto& name:account.relative_path()){part/=name;if(!portableDirectory(part,true))throw std::runtime_error("ACCOUNT_DIRECTORY_UNSAFE");} return account;
+  // Only bridge-owned folders (BridgeData and below) are created and must not be links;
+  // folders above it belong to the user's X-Plane install and may be junctions.
+  auto account=root/id/callsign; for(const auto& part:{root.parent_path(),root,root/id,account}){if(!portableDirectory(part,true))throw std::runtime_error("ACCOUNT_DIRECTORY_UNSAFE");} return account;
  }
  static std::string scope(const std::filesystem::path& root) {
   auto file=root/L"ClientScope.txt";
-  if(std::filesystem::exists(file)){if(!safeFile(file))throw std::runtime_error("CLIENT_SCOPE_UNSAFE");std::ifstream in(file,std::ios::binary);std::string s(37,0);in.read(s.data(),37);s.resize(static_cast<size_t>(in.gcount()));if(s.size()!=36)throw std::runtime_error("CLIENT_SCOPE_INVALID");return s;}
+  if(!safeFile(file))throw std::runtime_error("CLIENT_SCOPE_UNSAFE");if(GetFileAttributesW(longPath(file).c_str())!=INVALID_FILE_ATTRIBUTES){Handle in(CreateFileW(longPath(file).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));std::string s(37,0);DWORD n=0;if(in.h==INVALID_HANDLE_VALUE||!ReadFile(in.h,s.data(),37,&n,nullptr))throw std::runtime_error("CLIENT_SCOPE_READ_FAILED");s.resize(n);if(s.size()!=36)throw std::runtime_error("CLIENT_SCOPE_INVALID");return s;}
   GUID id{};if(FAILED(CoCreateGuid(&id)))throw std::runtime_error("CLIENT_SCOPE_FAILED");
   char s[37]{};sprintf_s(s,"%08lX-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X",id.Data1,id.Data2,id.Data3,id.Data4[0],id.Data4[1],id.Data4[2],id.Data4[3],id.Data4[4],id.Data4[5],id.Data4[6],id.Data4[7]);
   if(!atomicText(root,L"ClientScope.txt",s,false))throw std::runtime_error("CLIENT_SCOPE_SAVE_FAILED");return s;

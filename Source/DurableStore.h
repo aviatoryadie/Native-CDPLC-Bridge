@@ -8,10 +8,26 @@
 namespace nativebridge {
 struct Handle {HANDLE h=INVALID_HANDLE_VALUE;explicit Handle(HANDLE value=INVALID_HANDLE_VALUE):h(value){}~Handle(){if(h!=INVALID_HANDLE_VALUE)CloseHandle(h);}Handle(const Handle&)=delete;Handle& operator=(const Handle&)=delete;};
 inline std::filesystem::path pathFromUtf8(std::string_view value){std::u8string bytes;bytes.reserve(value.size());for(unsigned char c:value)bytes+=static_cast<char8_t>(c);return std::filesystem::path(bytes);}
+// Win32 path for file APIs: absolute paths get the \\?\ prefix so a deep X-Plane
+// folder is not limited to MAX_PATH (260). Relative paths are passed unchanged.
+inline std::wstring longPath(const std::filesystem::path& p){
+ auto q=p;q.make_preferred();std::wstring s=q.wstring();
+ if(!q.is_absolute()||s.rfind(L"\\\\?\\",0)==0||s.rfind(L"\\\\.\\",0)==0)return s;
+ if(s.rfind(L"\\\\",0)==0)return L"\\\\?\\UNC\\"+s.substr(2);
+ return L"\\\\?\\"+s;
+}
+// Data folder beside the plugin's win_x64 folder, normalized so stores accept it
+// whatever separators or "."/".." segments X-Plane reports.
+inline std::filesystem::path bridgeDataRoot(std::string_view pluginFileUtf8){
+ auto plugin=pathFromUtf8(pluginFileUtf8);if(plugin.empty())throw std::runtime_error("PLUGIN_PATH_INVALID");
+ if(!plugin.is_absolute())plugin=std::filesystem::absolute(plugin);
+ auto root=(plugin.lexically_normal().parent_path().parent_path()/L"BridgeData").make_preferred();
+ if(!root.is_absolute()||root.lexically_normal()!=root)throw std::runtime_error("PLUGIN_PATH_INVALID");return root;
+}
 inline bool portableDirectory(const std::filesystem::path& root,bool create){
  if(!root.is_absolute()||root.lexically_normal()!=root)return false;
- auto attrs=GetFileAttributesW(root.c_str());
- if(attrs==INVALID_FILE_ATTRIBUTES){if(!create)return false;if(!CreateDirectoryW(root.c_str(),nullptr)&&GetLastError()!=ERROR_ALREADY_EXISTS)return false;attrs=GetFileAttributesW(root.c_str());}
+ auto attrs=GetFileAttributesW(longPath(root).c_str());
+ if(attrs==INVALID_FILE_ATTRIBUTES){if(!create)return false;if(!CreateDirectoryW(longPath(root).c_str(),nullptr)&&GetLastError()!=ERROR_ALREADY_EXISTS)return false;attrs=GetFileAttributesW(longPath(root).c_str());}
  return attrs!=INVALID_FILE_ATTRIBUTES&&(attrs&FILE_ATTRIBUTE_DIRECTORY)&&!(attrs&FILE_ATTRIBUTE_REPARSE_POINT);
 }
 inline std::uint64_t checksum(const std::vector<unsigned char>& data){std::uint64_t value=14695981039346656037ULL;for(auto byte:data){value^=byte;value*=1099511628211ULL;}return value;}
@@ -30,7 +46,7 @@ class DurableStore {
  bool failCommit_=false;
 #endif
  static constexpr size_t MaxBytes=24*1024*1024;
- static bool regular(const std::filesystem::path& p){auto a=GetFileAttributesW(p.c_str());return a==INVALID_FILE_ATTRIBUTES?GetLastError()==ERROR_FILE_NOT_FOUND:!(a&(FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY));}
+ static bool regular(const std::filesystem::path& p){auto a=GetFileAttributesW(longPath(p).c_str());return a==INVALID_FILE_ATTRIBUTES?GetLastError()==ERROR_FILE_NOT_FOUND:!(a&(FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY));}
  bool save(const StoredState& s){
   try{
    if(!healthy_)return false;
@@ -44,15 +60,15 @@ class DurableStore {
    const auto& encoded=envelope.bytes;
    auto temp=root_/L"store.next",target=root_/L"store.bin";
    if(!regular(temp)||!regular(target))throw std::runtime_error("STORE_FILE_UNSAFE");
-   {Handle f(CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+   {Handle f(CreateFileW(longPath(temp).c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
     DWORD written=0;if(f.h==INVALID_HANDLE_VALUE||!WriteFile(f.h,encoded.data(),DWORD(encoded.size()),&written,nullptr)||written!=encoded.size()||!FlushFileBuffers(f.h))throw std::runtime_error("STORE_FLUSH_FAILED");}
-   if(!MoveFileExW(temp.c_str(),target.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("STORE_REPLACE_FAILED");return true;
+   if(!MoveFileExW(longPath(temp).c_str(),longPath(target).c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("STORE_REPLACE_FAILED");return true;
   }catch(const std::exception& e){healthy_=false;reason_=e.what();return false;}
  }
  bool commit(StoredState next){if(!save(next))return false;state_=std::move(next);return true;}
  void load(){
   auto path=root_/L"store.bin";if(!regular(path))throw std::runtime_error("STORE_FILE_UNSAFE");
-  Handle f(CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
+  Handle f(CreateFileW(longPath(path).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
   if(f.h==INVALID_HANDLE_VALUE){if(GetLastError()==ERROR_FILE_NOT_FOUND){if(!save(state_))throw std::runtime_error(reason_);return;}throw std::runtime_error("STORE_READ_FAILED");}
   LARGE_INTEGER size{};if(!GetFileSizeEx(f.h,&size)||size.QuadPart<=0||size.QuadPart>MaxBytes)throw std::runtime_error("STORE_SIZE_INVALID");
   Binary envelope;envelope.bytes.resize(size_t(size.QuadPart));DWORD read=0;
@@ -71,7 +87,7 @@ class DurableStore {
 public:
  explicit DurableStore(const std::filesystem::path& root):root_(root){
   try{if(!portableDirectory(root,true))throw std::runtime_error("WRITABLE_PORTABLE_DIRECTORY_REQUIRED");auto lock=root/L"owner.lock";if(!regular(lock))throw std::runtime_error("STORE_LOCK_UNSAFE");
-   lease_.h=CreateFileW(lock.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);if(lease_.h==INVALID_HANDLE_VALUE)throw std::runtime_error("STORE_ALREADY_OWNED_OR_LOCK_FAILED");healthy_=true;load();reason_="READY";
+   lease_.h=CreateFileW(longPath(lock).c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);if(lease_.h==INVALID_HANDLE_VALUE)throw std::runtime_error("STORE_ALREADY_OWNED_OR_LOCK_FAILED");healthy_=true;load();reason_="READY";
   }catch(const std::exception& e){healthy_=false;reason_=e.what();}
  }
  bool healthy()const{return healthy_;}const std::string& reason()const{return reason_;}const std::string& operation()const{return operation_;}const StoredState& state()const{return state_;}
@@ -119,9 +135,9 @@ public:
   if(!healthy_)return false;auto next=state_;for(size_t i=0;i<next.jobs.size();++i){auto& j=next.jobs[i];if(j.id!=id||(j.delivery!=Delivery::Uncertain&&j.delivery!=Delivery::NotSubmitted))continue;
    Binary record;record.text("NHB_ARCHIVE_1");record.number(j.id);record.number(unsigned(j.delivery));record.text(j.from);record.text(j.to);record.text(j.type);record.text(j.packet);
    auto history=root_/L"History";if(!portableDirectory(history,true))return false;auto file=history/(std::to_wstring(id)+L".nhb");if(!regular(file))return false;
-   auto attr=GetFileAttributesW(file.c_str());
-   if(attr==INVALID_FILE_ATTRIBUTES){Handle out(CreateFileW(file.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));DWORD written=0;if(out.h==INVALID_HANDLE_VALUE||!WriteFile(out.h,record.bytes.data(),DWORD(record.bytes.size()),&written,nullptr)||written!=record.bytes.size()||!FlushFileBuffers(out.h))return false;}
-   else{Handle in(CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));LARGE_INTEGER size{};if(in.h==INVALID_HANDLE_VALUE||!GetFileSizeEx(in.h,&size)||size.QuadPart!=static_cast<LONGLONG>(record.bytes.size()))return false;std::vector<unsigned char> bytes(record.bytes.size());DWORD read=0;if(!ReadFile(in.h,bytes.data(),DWORD(bytes.size()),&read,nullptr)||read!=bytes.size()||bytes!=record.bytes)return false;}
+   auto attr=GetFileAttributesW(longPath(file).c_str());
+   if(attr==INVALID_FILE_ATTRIBUTES){Handle out(CreateFileW(longPath(file).c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));DWORD written=0;if(out.h==INVALID_HANDLE_VALUE||!WriteFile(out.h,record.bytes.data(),DWORD(record.bytes.size()),&written,nullptr)||written!=record.bytes.size()||!FlushFileBuffers(out.h))return false;}
+   else{Handle in(CreateFileW(longPath(file).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));LARGE_INTEGER size{};if(in.h==INVALID_HANDLE_VALUE||!GetFileSizeEx(in.h,&size)||size.QuadPart!=static_cast<LONGLONG>(record.bytes.size()))return false;std::vector<unsigned char> bytes(record.bytes.size());DWORD read=0;if(!ReadFile(in.h,bytes.data(),DWORD(bytes.size()),&read,nullptr)||read!=bytes.size()||bytes!=record.bytes)return false;}
    next.jobs.erase(next.jobs.begin()+i);return commit(std::move(next));
   }return false;
  }

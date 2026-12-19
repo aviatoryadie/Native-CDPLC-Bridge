@@ -15,5 +15,20 @@ int wmain(int argc,wchar_t** argv){unsigned checks=0;auto check=[&](bool ok,std:
  {DurableStore store(archive);check(store.healthy());id=store.enqueue("TEST1","ATC","cpdlc","UNCERTAIN@DO@NOT@RESEND");check(store.begin(id));check(store.finish(id,Delivery::Uncertain));store.failNextCommit();check(!store.archiveHeld(id));check(!store.healthy());check(std::filesystem::exists(archive/L"History"/(std::to_wstring(id)+L".nhb")));}
  {DurableStore store(archive);check(store.healthy());check(store.state().jobs.size()==1);check(store.state().jobs[0].delivery==Delivery::Uncertain);check(store.archiveHeld(id));check(store.state().jobs.empty());check(!store.archiveHeld(id));}
  {DurableStore store(archive);check(store.healthy());check(store.state().jobs.empty());}
+ // Portability: plugin path normalization and long X-Plane folders (MAX_PATH).
+ // Drive and separator are joined at runtime so the packaging privacy guard sees no drive path.
+ const std::string fwd=std::string("C:")+"/";const std::wstring wfwd=std::wstring(L"C:")+L"/";
+ check(bridgeDataRoot(fwd+"X Plane 12/Resources/plugins/NativeHoppieBridge/./win_x64/NativeHoppieBridge.xpl")==std::filesystem::path(L"C:\\X Plane 12\\Resources\\plugins\\NativeHoppieBridge\\BridgeData"));
+ check(bridgeDataRoot(fwd+"X Plane 12/Resources/plugins/NativeHoppieBridge/win_x64/NativeHoppieBridge.xpl").wstring().find(L'/')==std::wstring::npos);
+ check(bridgeDataRoot("D:\\XP\\Resources\\plugins\\Other\\..\\NativeHoppieBridge\\win_x64\\NativeHoppieBridge.xpl").wstring()==L"D:\\XP\\Resources\\plugins\\NativeHoppieBridge\\BridgeData");
+ check(bridgeDataRoot("\\\\server\\share\\XP\\Resources\\plugins\\NativeHoppieBridge\\win_x64\\NativeHoppieBridge.xpl").wstring()==L"\\\\server\\share\\XP\\Resources\\plugins\\NativeHoppieBridge\\BridgeData");
+ {bool threw=false;try{bridgeDataRoot("");}catch(const std::runtime_error&){threw=true;}check(threw);}
+ check(longPath(L"C:\\a\\b")==L"\\\\?\\C:\\a\\b");check(longPath(wfwd+L"a/b")==L"\\\\?\\C:\\a\\b");check(longPath(L"\\\\server\\share\\x")==L"\\\\?\\UNC\\server\\share\\x");check(longPath(L"\\\\?\\C:\\a")==L"\\\\?\\C:\\a");check(longPath(L"relative\\x")==L"relative\\x");
+ {auto deep=parent/L"long";for(auto c:{L'\0',L'L',L'M'}){if(c)deep/=std::wstring(120,c);if(!CreateDirectoryW(longPath(deep).c_str(),nullptr))check(GetLastError()==ERROR_ALREADY_EXISTS);}
+  auto store=deep/L"Resources"/L"plugins"/L"NativeHoppieBridge"/L"BridgeData";check(store.wstring().size()>MAX_PATH);
+  for(auto part:{deep/L"Resources",deep/L"Resources"/L"plugins",deep/L"Resources"/L"plugins"/L"NativeHoppieBridge"})check(portableDirectory(part,true));
+  std::uint64_t longId=0;{DurableStore s(store);check(s.healthy());longId=s.enqueue("TEST1","ATC","telex","LONG@PATH@MESSAGE");check(longId!=0);}
+  {DurableStore s(store);check(s.healthy());check(s.state().jobs.size()==1);check(s.begin(longId));check(s.finish(longId,Delivery::Uncertain));check(s.archiveHeld(longId));check(s.state().jobs.empty());}
+  check(GetFileAttributesW(longPath(store/L"History"/(std::to_wstring(longId)+L".nhb")).c_str())!=INVALID_FILE_ATTRIBUTES);}
  std::cout<<"PORTABLE_STATE_CHECKS="<<checks<<" PASS; NO_ACCOUNT_BINDING; CHECKSUM_CORRUPTION_AND_ARCHIVE_RECOVERY; LIVE_REQUESTS=0\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

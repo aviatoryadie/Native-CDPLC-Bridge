@@ -1,7 +1,16 @@
-NATIVE HOPPIE BRIDGE 1.0.0 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
+NATIVE HOPPIE BRIDGE 1.0.1 STABLE RELEASE - WINDOWS x64 / X-PLANE 12
 
 Direct Hoppie / SayIntentions ACARS and CPDLC client with UniversalCDU messaging
 client support, separate credentials and provider-isolated durable stores.
+
+CHANGES IN 1.0.1
+Portability fixes. The bridge now works when X-Plane is installed in a deep
+folder (paths longer than the old 260-character Windows limit), which
+previously broke the UniversalCDU client with CLIENT_SCOPE_SAVE_FAILED.
+The UniversalCDU client now also works when X-Plane sits in a linked folder
+(junction or symbolic link); links inside BridgeData are still refused.
+The plugin folder path reported by X-Plane is normalized before use.
+No change to settings, stores or message handling.
 
 CHANGES IN 1.0.0
 First stable release. Same code as 0.2.15, which passed live use with Hoppie
