@@ -26,8 +26,11 @@ Python, helper process, ImGui DLL or separate VC++ runtime is needed.
 ## Install
 
 1. Close X-Plane. Back up your existing plugin folder and `BridgeData` if you have them.
-2. Extract the release package into the X-Plane root folder, merging `Resources`.
-   The plugin ends up at `Resources/plugins/NativeHoppieBridge/win_x64/NativeHoppieBridge.xpl`.
+2. Extract the release package into `Resources/plugins` inside your X-Plane folder.
+   The package holds one self-contained `NativeHoppieBridge` folder, so the plugin
+   ends up at `Resources/plugins/NativeHoppieBridge/win_x64/NativeHoppieBridge.xpl`.
+   When upgrading, let it merge into the existing folder: your `BridgeData`
+   (settings, credentials, history) stays in place. Don't delete the old folder first.
 3. Start X-Plane, open **Plugins > Native Hoppie Bridge**, choose a service,
    enter that service's credential (Hoppie logon code, or SayIntentions ACARS key
    from its Pilot Portal), then turn the bridge **ON**.
@@ -46,8 +49,9 @@ post your logon code, ACARS key or `BridgeData` files in issues.
 
 Windows only. Requirements:
 
-- Visual Studio 2026 (v18) with the C++ desktop workload
-- X-Plane SDK 4.3, expected at `C:\XP12\XPSDK430\SDK` (edit the path in the `Build/*.cmd` scripts if yours differs)
+- Visual Studio 2022 or later (any edition, or Build Tools) with the C++ x64 tools (tested with 2026).
+  The scripts find it automatically; set `VSDEVCMD` to the full path of `VsDevCmd.bat` to choose one.
+- X-Plane SDK 4.3. Set `XPLANE_SDK` to its `SDK` folder (default `C:\XP12\XPSDK430\SDK`).
 
 Run `Build\RunAllTests.cmd` for the full offline suite (mock HTTP and SDK only;
 it never launches X-Plane or sends live requests) and `Build\BuildGuiCandidate.cmd`
