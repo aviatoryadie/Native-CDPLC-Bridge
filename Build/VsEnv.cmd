@@ -6,8 +6,8 @@ rem Overrides: set VSDEVCMD=<path to VsDevCmd.bat> and/or XPLANE_SDK=<SDK folder
 if defined VSDEVCMD goto vsready
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if not exist "%VSWHERE%" goto vsmissing
-rem The extra outer quotes keep cmd from mangling the "(x86)" path.
-for /f "usebackq delims=" %%i in (`""%VSWHERE%" -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find Common7\Tools\VsDevCmd.bat"`) do set "VSDEVCMD=%%i"
+rem The escaped outer quotes keep cmd from mangling the "(x86)" path.
+for /f "usebackq delims=" %%i in (`^""%VSWHERE%" -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find Common7\Tools\VsDevCmd.bat^"`) do set "VSDEVCMD=%%i"
 if not defined VSDEVCMD goto vsmissing
 :vsready
 call "%VSDEVCMD%" -arch=x64 >nul
